@@ -30,22 +30,27 @@ export function schemeHasRates(scheme: TariffScheme): boolean {
 /**
  * A month's bill for `kwh` under the scheme (same rule as the API): with
  * consumption groups, the group the month falls in prices the whole month
- * with its tiers and adds its fee; otherwise the progressive tiers.
+ * with its tiers and adds its fee; otherwise the progressive tiers. The
+ * stamp is added on every kWh, and a month with no consumption costs the
+ * scheme's zero-consumption fee when it has one.
  */
 export function schemeCost(scheme: TariffScheme, kwh: number): number {
+  if (!(kwh > 0) && scheme.zero_month_fee != null) return Number(scheme.zero_month_fee)
+  const stamp = kwh > 0 ? Number(scheme.stamp_per_kwh ?? 0) * kwh : 0
   const groups = scheme.groups ?? []
   if (groups.length > 0) {
     const group = groups.find((g) => g.to_kwh === null || kwh <= Number(g.to_kwh)) ?? groups[groups.length - 1]
-    return tieredCost(group.tiers, kwh) + Number(group.monthly_fee)
+    return tieredCost(group.tiers, kwh) + Number(group.monthly_fee) + stamp
   }
-  return tieredCost(scheme.tiers, kwh)
+  return tieredCost(scheme.tiers, kwh) + stamp
 }
 
 /**
  * Monthly kWh that would produce `bill` under the project's tariff, or null
- * when the tariff is unknown. The cost never falls as use rises, so a
- * binary search finds it for tiered and grouped tariffs alike. A bill below
- * the smallest group's fee gives 0.
+ * when the tariff is unknown. Above 0 kWh the cost never falls as use
+ * rises, so a binary search finds it for tiered and grouped tariffs alike
+ * (the zero-consumption fee only prices exactly 0 kWh, so it is left out).
+ * A bill below the smallest group's fee gives 0.
  */
 export function monthlyKWhFromBill(
   bill: number,

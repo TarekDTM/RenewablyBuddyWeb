@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { Card, Heading, SimpleGrid, Skeleton, Stack, Stat, Text } from "@chakra-ui/react"
 import MonthlyBarChart from "@/components/charts/MonthlyBarChart"
 import FormAlert from "@/components/ui/FormAlert"
@@ -65,7 +66,8 @@ function Performance({ month, project, estimate }: { month: MonthlySavings; proj
 
 /** This month's savings plus a 12-month history. */
 export default function SavingsSection({ project, estimate }: { project: Project; estimate?: SolarEstimate }) {
-  const now = new Date()
+  // Fixed for the component's life, so the query key doesn't change between renders.
+  const [now] = useState(() => new Date())
   const to = monthKey(now)
   const from = monthKey(new Date(now.getFullYear(), now.getMonth() - 11, 1))
   const savings = useSavings(project.id, from, to)

@@ -36,9 +36,12 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/v1").
 
 /** Shows a freshly issued device key; it can't be retrieved again later. */
 function NewKey({ device, apiKey, onClose }: { device: Device; apiKey: string; onClose: () => void }) {
-  const example = `curl -X POST ${API_URL}/telemetry \\
+  // The timestamp is taken once, when the key is shown.
+  const [example] = useState(
+    () => `curl -X POST ${API_URL}/telemetry \\
   -H "X-Device-Key: ${apiKey}" -H "Content-Type: application/json" \\
-  -d '{"readings":[{"recorded_at":"${new Date().toISOString().slice(0, 19)}Z","pv_power_watts":1500,"load_power_watts":900,"grid_power_watts":-600,"battery_soc_pct":80}]}'`
+  -d '{"readings":[{"recorded_at":"${new Date().toISOString().slice(0, 19)}Z","pv_power_watts":1500,"load_power_watts":900,"grid_power_watts":-600,"battery_soc_pct":80}]}'`,
+  )
   const { t } = useI18n()
   const dv = t.devices
   return (

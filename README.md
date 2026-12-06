@@ -31,7 +31,15 @@ emails open this app.
 | `pnpm dev` | Development server |
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm typecheck` | TypeScript check |
-| `pnpm lint` | ESLint (not run in CI). Note: `typescript-eslint` 8.x refuses to run with TypeScript 7, so lint fails until it supports TS 7 or TypeScript is pinned to 6.x |
+| `pnpm lint` | [oxlint](https://oxc.rs) with the React, Next.js, accessibility and import rules (`.oxlintrc.json`). Errors fail; warnings are suggestions |
+| `pnpm test` | Unit tests (Vitest, `tests/`): tariff pricing against the same hand-worked bills as the API's Go tests, the bill-to-kWh inverse, locale paths and redirects, dictionaries, and API error translation |
+
+CI (`.github/workflows/ci.yml`) runs install, typecheck, lint, test and build. pnpm's version
+comes from `packageManager` in `package.json`, in CI and in the Dockerfile.
+
+Lint uses oxlint rather than ESLint because `typescript-eslint` (and so `eslint-config-next`)
+doesn't support TypeScript 7 yet. `jsx-a11y/prefer-tag-over-role` is off: the segmented controls
+are custom radio groups with their own keyboard handling.
 
 ## Languages
 
@@ -41,7 +49,9 @@ The app is in English and Arabic. Every page lives under a language prefix, `/en
 - `proxy.ts` redirects a URL without a prefix (such as the `/activate?token=…` and
   `/reset-password?token=…` links in the API's emails) to the visitor's language, keeping the
   query. It uses the `NEXT_LOCALE` cookie set by the language switch, then the browser's
-  `Accept-Language`, then English.
+  `Accept-Language`, then English. A URL under another language or a regional variant
+  (`/fr/projects`, `/en-US/projects`, `/ar-EG`) moves to the matching language, else the
+  visitor's, instead of a 404.
 - All text lives in `i18n/dictionaries/en.ts` and `ar.ts`. `ar.ts` is typed as the English
   dictionary, so a missing or extra key fails `pnpm typecheck`. Entries that include figures are
   functions, e.g. `t.dashboard.hi(name)`.
@@ -54,8 +64,12 @@ The app is in English and Arabic. Every page lives under a language prefix, `/en
 - Charts stay left to right (time runs left to right in both languages). Page transitions and
   "back" chevrons (`.rb-flip-rtl`) mirror.
 - Panel-health findings are worded by the app from their `code` and `params`, so they are
-  translated too. Error messages written by the API are English; the app's own messages
-  (network errors, wrong password, expired links) are translated.
+  translated too.
+- The API's error messages are English. `t.errors.api(message)` translates the ones users can
+  meet (wrong password, taken email, expired links, field rules such as "must not be more than
+  100 characters long") and `t.errors.field(name)` names the field; `errorMessage(error, t)` and
+  `fieldMessage(message, t)` in `network/responses.ts` use them. A message the table doesn't
+  know is shown as the API wrote it, so add new API messages to `ar.ts`.
 - Arabic text uses IBM Plex Sans Arabic, loaded with `next/font`.
 
 To add a language: add it to `locales` in `i18n/config.ts`, add a dictionary typed as

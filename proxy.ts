@@ -20,18 +20,33 @@ function preferredLocale(request: NextRequest): Locale {
   return defaultLocale
 }
 
+// A first segment that looks like a language tag: fr, en-US, ar-eg.
+// No page has a two-letter name, so this can't swallow a real route.
+const LANGUAGE_SEGMENT = /^\/([a-z]{2})(?:-[a-z0-9]{2,8})?(?=\/|$)/i
+
 /**
  * Every page lives under /en or /ar. A URL without a language, such as the
  * /activate?token=... link in emails, is redirected to the visitor's
- * language with its query kept.
+ * language with its query kept. A URL under a language the site doesn't
+ * have (/fr/projects) or a regional variant (/en-US/projects) is moved to
+ * the matching language, else the visitor's, instead of a 404.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const hasLocale = locales.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`))
   if (hasLocale) return
 
+  let rest = pathname
+  let locale = preferredLocale(request)
+  const tag = pathname.match(LANGUAGE_SEGMENT)
+  if (tag) {
+    rest = pathname.slice(tag[0].length) || '/'
+    const base = tag[1].toLowerCase()
+    if (isLocale(base)) locale = base
+  }
+
   const url = request.nextUrl.clone()
-  url.pathname = `/${preferredLocale(request)}${pathname === '/' ? '' : pathname}`
+  url.pathname = `/${locale}${rest === '/' ? '' : rest}`
   return NextResponse.redirect(url)
 }
 

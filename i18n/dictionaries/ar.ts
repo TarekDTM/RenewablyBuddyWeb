@@ -130,6 +130,73 @@ const findings: Record<string, FindingText> = {
   }),
 }
 
+// The API's messages are English; these are the ones users can meet, in
+// Arabic. A message not listed here is shown as the API sent it.
+const API_MESSAGES: Record<string, string> = {
+  'invalid authentication credentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+  'invalid or missing authentication token': 'انتهت جلستك. سجّل الدخول مرة أخرى.',
+  'you must be authenticated to access this resource': 'يجب تسجيل الدخول للوصول إلى هذه الصفحة.',
+  'your user account must be activated to access this resource': 'يجب تفعيل حسابك أولًا.',
+  "Your user account doesn't have the necessary permissions to access this resource": 'ليست لدى حسابك صلاحية الوصول إلى هذا.',
+  'the requested resource could not be found': 'لم يُعثر على ما طلبته.',
+  'the server encountered a problem and could not process your request': 'واجه الخادم مشكلة ولم يتمكن من إتمام طلبك.',
+  'unable to update the record due to an edit conflict, please try again': 'غيّر أحدٌ هذا السجل في الوقت نفسه. أعد التحميل وحاول مرة أخرى.',
+  'rate limit exceeded': 'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.',
+  'invalid, inactive or missing device key (X-Device-Key header)': 'مفتاح الجهاز غير صالح أو غير مفعّل.',
+  'invalid or expired activation token': 'رابط التفعيل غير صالح أو منتهي الصلاحية.',
+  'invalid or expired password reset token': 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.',
+  'a user with this email already exists': 'يوجد حساب بهذا البريد الإلكتروني بالفعل.',
+  'a device with this uid is already registered': 'هناك جهاز مسجَّل بهذا المعرّف بالفعل.',
+  'must be provided': 'مطلوب.',
+  'must be a valid email form': 'أدخل بريدًا إلكترونيًا صالحًا.',
+  'must be greater than zero': 'يجب أن يكون أكبر من صفر.',
+  'must not be negative': 'يجب ألا يكون سالبًا.',
+  'must be a positive integer': 'يجب أن يكون عددًا صحيحًا موجبًا.',
+  'does not exist': 'غير موجود.',
+  'must be an IANA time zone such as Africa/Cairo': 'يجب أن تكون منطقة زمنية صحيحة مثل Africa/Cairo.',
+  'latitude and longitude must be given together': 'أدخل خط العرض وخط الطول معًا.',
+  'must be one of: residential, farm': 'يجب أن يكون سكنيًا أو زراعيًا.',
+  'must be a date in YYYY-MM-DD format': 'يجب أن يكون تاريخًا بالصيغة YYYY-MM-DD.',
+  'must be before to': 'يجب أن يكون قبل تاريخ النهاية.',
+  'must not be after to': 'يجب ألا يكون بعد تاريخ النهاية.',
+  'the range must not exceed 24 months': 'يجب ألا تتجاوز المدة 24 شهرًا.',
+  'the range is too long for this resolution': 'المدة طويلة جدًا لهذه الدقة.',
+  'must contain at least one reading': 'يجب أن يحتوي على قراءة واحدة على الأقل.',
+  'must be 26 bytes long': 'الرمز غير صالح.',
+  'this tariff scheme is used by one or more projects': 'هذه التعريفة مستخدمة في مشروع أو أكثر.',
+  'body must not be empty': 'الطلب فارغ.',
+}
+
+const API_PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  [/^must not be more than (\d+) characters long$/, (n) => `يجب ألا يزيد عن ${n} حرفًا.`],
+  [/^must not be more than (\d+) bytes long$/, (n) => `يجب ألا يزيد عن ${n} بايت.`],
+  [/^must be at least (\d+) bytes long$/, (n) => `يجب ألا يقل عن ${n} أحرف.`],
+  [/^must be between (-?[\d.]+) and (-?[\d.]+)$/, (a, b) => `يجب أن يكون بين ${a} و${b}.`],
+  [/^must be below ([\d.]+)$/, (n) => `يجب أن يكون أقل من ${n}.`],
+  [/^must be a maximum of (.+)$/, (n) => `الحد الأقصى ${n.replace('million', 'مليون')}.`],
+  [/^must be an RFC 3339 time, e\.g\. (\S+)$/, (e) => `يجب أن يكون وقتًا بصيغة RFC 3339، مثل ${e}.`],
+]
+
+const API_FIELDS: Record<string, string> = {
+  name: 'الاسم',
+  email: 'البريد الإلكتروني',
+  password: 'كلمة المرور',
+  token: 'الرمز',
+  title: 'الاسم',
+  description: 'الوصف',
+  latitude: 'خط العرض',
+  longitude: 'خط الطول',
+  timezone: 'المنطقة الزمنية',
+  site_type: 'نوع الموقع',
+  system_kwp: 'قدرة النظام',
+  tariff_scheme_id: 'التعريفة',
+  flat_electricity_rate: 'سعر الكهرباء',
+  monthly_bill: 'الفاتورة الشهرية',
+  uid: 'معرّف الجهاز',
+  from: 'من',
+  to: 'إلى',
+}
+
 export const ar: Dictionary = {
   meta: {
     title: 'Renewable Buddy',
@@ -176,6 +243,16 @@ export const ar: Dictionary = {
     unreachable: 'تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.',
     generic: 'حدث خطأ ما.',
     status: (status: number) => `فشل الطلب (الحالة ${status})`,
+    api: (message: string): string | undefined => {
+      const exact = API_MESSAGES[message]
+      if (exact) return exact
+      for (const [pattern, text] of API_PATTERNS) {
+        const m = message.match(pattern)
+        if (m) return text(...m.slice(1))
+      }
+      return undefined
+    },
+    field: (field: string): string => API_FIELDS[field] ?? field.replaceAll('_', ' '),
   },
   validation: {
     passwordRequired: 'كلمة المرور مطلوبة',
@@ -492,7 +569,7 @@ export const ar: Dictionary = {
     noReadings: 'لا توجد قراءات بعد، لذا لا يوجد توفير لعرضه.',
     explanation: (total: string) =>
       'التوفير = تكلفة استهلاكك كله لو أخذته من الشبكة، مطروحًا منها ما دفعته فعلًا للطاقة التي سحبتها، ' +
-      'مسعّرة بتعريفتك لكل شهر ميلادي (التعريفات الرسمية تشمل رسوم الخدمة الشهرية). الطاقة المصدَّرة لا تُحتسب. ' +
+      'مسعّرة بتعريفتك لكل شهر ميلادي (التعريفات الرسمية تشمل رسوم الخدمة الشهرية، ودمغة الاستهلاك حيث تنطبق، ورسم الشهر ذي الاستهلاك الصفري). الطاقة المصدَّرة لا تُحتسب. ' +
       `إجمالي آخر 12 شهرًا: ${total}.`,
     noRatesWarning: 'تعريفة المشروع ليس لها أسعار بعد، لذا لا يمكن حساب التكاليف.',
   },

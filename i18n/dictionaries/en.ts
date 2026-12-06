@@ -201,6 +201,13 @@ export const en = {
     unreachable: 'Could not reach the server. Check your connection and try again.',
     generic: 'Something went wrong.',
     status: (status: number) => `Request failed with status ${status}`,
+    /**
+     * The page-language text for one of the API's (English) messages, or
+     * undefined to show the API's own text. English keeps the API's text.
+     */
+    api: (_message: string): string | undefined => undefined,
+    /** The page-language name of a field the API reports a problem with. */
+    field: (field: string): string => field.replaceAll('_', ' '),
   },
   validation: {
     passwordRequired: 'Password is required',
@@ -527,7 +534,7 @@ export const en = {
     noReadings: 'No readings yet, so there are no savings to show.',
     explanation: (total: string) =>
       'Savings = what your whole load would have cost from the grid, minus what you paid for the energy you actually ' +
-      'imported, priced with your tariff per calendar month (official tariffs include the monthly service fee). ' +
+      'imported, priced with your tariff per calendar month (official tariffs include the monthly service fee, the consumption stamp where it applies, and the fee for a month with zero use). ' +
       `Exported energy isn't credited. Total for the last 12 months: ${total}.`,
     noRatesWarning: "The project's tariff has no rates yet, so costs can't be calculated.",
   },

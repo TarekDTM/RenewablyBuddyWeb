@@ -12,7 +12,7 @@ import { PasswordInput } from "../../ui/password-input"
 import { useSignup } from "../../../hooks/api/useAuth"
 import { useYupValidationResolver } from "../../../hooks/api/useYupValidation"
 import { authSchemas, type SignupForm } from "../../../helpers/auth/schema"
-import { ApiError, errorMessage } from "../../../network/responses"
+import { ApiError, errorMessage, fieldMessage } from "../../../network/responses"
 
 export default function SignUpUI() {
   const { t } = useI18n()
@@ -30,7 +30,7 @@ export default function SignUpUI() {
           if (error instanceof ApiError) {
             for (const field of ["name", "email", "password"] as const) {
               const message = error.fieldErrors[field]
-              if (message) setError(field, { message })
+              if (message) setError(field, { message: fieldMessage(message, t) })
             }
           }
         },

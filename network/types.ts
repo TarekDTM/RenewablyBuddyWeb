@@ -101,6 +101,10 @@ export interface TariffScheme {
   effective_from: string
   /** Where the rates come from, e.g. the regulator's page. */
   source?: string
+  /** Duty added to every kWh on top of the energy rate. */
+  stamp_per_kwh?: string
+  /** What a month with no consumption costs, when the scheme has such a fee. */
+  zero_month_fee?: string | null
   created_at: string
   version: number
   /** Progressive tiers; empty when the scheme uses groups. */
