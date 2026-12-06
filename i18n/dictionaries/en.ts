@@ -202,10 +202,10 @@ export const en = {
     generic: 'Something went wrong.',
     status: (status: number) => `Request failed with status ${status}`,
     /**
-     * The page-language text for one of the API's (English) messages, or
-     * undefined to show the API's own text. English keeps the API's text.
+     * The page-language text for an API error code and its figures, or
+     * undefined to show the API's own (English) message, as English does.
      */
-    api: (_message: string): string | undefined => undefined,
+    api: (_code: string, _params: Record<string, unknown> = {}): string | undefined => undefined,
     /** The page-language name of a field the API reports a problem with. */
     field: (field: string): string => field.replaceAll('_', ' '),
   },

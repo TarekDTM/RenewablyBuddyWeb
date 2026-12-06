@@ -13,11 +13,6 @@ export interface User {
   version: number
 }
 
-export interface AuthToken {
-  token: string
-  expiry: string
-}
-
 export type SiteType = 'residential' | 'farm'
 
 export interface Project {
@@ -92,6 +87,13 @@ export interface TariffGroup {
   to_kwh: Decimal | null
   monthly_fee: Decimal
   tiers: TariffTier[]
+}
+
+/** POST /tariff-quote: months priced, and bills turned back into kWh, by the API. */
+export interface TariffQuote {
+  currency: string
+  quotes: { kwh: Decimal; cost: Decimal; group: number | null; zero_fee: boolean }[]
+  bills: { bill: Decimal; kwh: Decimal | null }[]
 }
 
 export interface TariffScheme {

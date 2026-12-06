@@ -130,52 +130,66 @@ const findings: Record<string, FindingText> = {
   }),
 }
 
-// The API's messages are English; these are the ones users can meet, in
-// Arabic. A message not listed here is shown as the API sent it.
-const API_MESSAGES: Record<string, string> = {
-  'invalid authentication credentials': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-  'invalid or missing authentication token': 'انتهت جلستك. سجّل الدخول مرة أخرى.',
-  'you must be authenticated to access this resource': 'يجب تسجيل الدخول للوصول إلى هذه الصفحة.',
-  'your user account must be activated to access this resource': 'يجب تفعيل حسابك أولًا.',
-  "Your user account doesn't have the necessary permissions to access this resource": 'ليست لدى حسابك صلاحية الوصول إلى هذا.',
-  'the requested resource could not be found': 'لم يُعثر على ما طلبته.',
-  'the server encountered a problem and could not process your request': 'واجه الخادم مشكلة ولم يتمكن من إتمام طلبك.',
-  'unable to update the record due to an edit conflict, please try again': 'غيّر أحدٌ هذا السجل في الوقت نفسه. أعد التحميل وحاول مرة أخرى.',
-  'rate limit exceeded': 'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.',
-  'invalid, inactive or missing device key (X-Device-Key header)': 'مفتاح الجهاز غير صالح أو غير مفعّل.',
-  'invalid or expired activation token': 'رابط التفعيل غير صالح أو منتهي الصلاحية.',
-  'invalid or expired password reset token': 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.',
-  'a user with this email already exists': 'يوجد حساب بهذا البريد الإلكتروني بالفعل.',
-  'a device with this uid is already registered': 'هناك جهاز مسجَّل بهذا المعرّف بالفعل.',
-  'must be provided': 'مطلوب.',
-  'must be a valid email form': 'أدخل بريدًا إلكترونيًا صالحًا.',
-  'must be greater than zero': 'يجب أن يكون أكبر من صفر.',
-  'must not be negative': 'يجب ألا يكون سالبًا.',
-  'must be a positive integer': 'يجب أن يكون عددًا صحيحًا موجبًا.',
-  'does not exist': 'غير موجود.',
-  'must be an IANA time zone such as Africa/Cairo': 'يجب أن تكون منطقة زمنية صحيحة مثل Africa/Cairo.',
-  'latitude and longitude must be given together': 'أدخل خط العرض وخط الطول معًا.',
-  'must be one of: residential, farm': 'يجب أن يكون سكنيًا أو زراعيًا.',
-  'must be a date in YYYY-MM-DD format': 'يجب أن يكون تاريخًا بالصيغة YYYY-MM-DD.',
-  'must be before to': 'يجب أن يكون قبل تاريخ النهاية.',
-  'must not be after to': 'يجب ألا يكون بعد تاريخ النهاية.',
-  'the range must not exceed 24 months': 'يجب ألا تتجاوز المدة 24 شهرًا.',
-  'the range is too long for this resolution': 'المدة طويلة جدًا لهذه الدقة.',
-  'must contain at least one reading': 'يجب أن يحتوي على قراءة واحدة على الأقل.',
-  'must be 26 bytes long': 'الرمز غير صالح.',
-  'this tariff scheme is used by one or more projects': 'هذه التعريفة مستخدمة في مشروع أو أكثر.',
-  'body must not be empty': 'الطلب فارغ.',
-}
+// The API sends each error with a stable code (and, for a field, the
+// figures in its message); these word them in Arabic. A code not listed
+// here shows the API's English message.
+type Params = Record<string, unknown>
+const n = (v: unknown) => (typeof v === 'number' ? v : Number(v))
+const unitAr = (p: Params, count: number) =>
+  p.unit === 'bytes' ? 'بايت' : count <= 10 ? 'أحرف' : 'حرفًا'
+const VALUES: Record<string, string> = { residential: 'سكني', farm: 'زراعي', '5min': '5 دقائق', hour: 'ساعة' }
 
-const API_PATTERNS: [RegExp, (...m: string[]) => string][] = [
-  [/^must not be more than (\d+) characters long$/, (n) => `يجب ألا يزيد عن ${n} حرفًا.`],
-  [/^must not be more than (\d+) bytes long$/, (n) => `يجب ألا يزيد عن ${n} بايت.`],
-  [/^must be at least (\d+) bytes long$/, (n) => `يجب ألا يقل عن ${n} أحرف.`],
-  [/^must be between (-?[\d.]+) and (-?[\d.]+)$/, (a, b) => `يجب أن يكون بين ${a} و${b}.`],
-  [/^must be below ([\d.]+)$/, (n) => `يجب أن يكون أقل من ${n}.`],
-  [/^must be a maximum of (.+)$/, (n) => `الحد الأقصى ${n.replace('million', 'مليون')}.`],
-  [/^must be an RFC 3339 time, e\.g\. (\S+)$/, (e) => `يجب أن يكون وقتًا بصيغة RFC 3339، مثل ${e}.`],
-]
+const API_CODES: Record<string, (p: Params) => string> = {
+  // Whole-request errors.
+  invalid_credentials: () => 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+  invalid_token: () => 'انتهت جلستك. سجّل الدخول مرة أخرى.',
+  authentication_required: () => 'يجب تسجيل الدخول للوصول إلى هذه الصفحة.',
+  inactive_account: () => 'يجب تفعيل حسابك أولًا.',
+  not_permitted: () => 'ليست لدى حسابك صلاحية الوصول إلى هذا.',
+  not_found: () => 'لم يُعثر على ما طلبته.',
+  server_error: () => 'واجه الخادم مشكلة ولم يتمكن من إتمام طلبك.',
+  edit_conflict: () => 'غيّر أحدٌ هذا السجل في الوقت نفسه. أعد التحميل وحاول مرة أخرى.',
+  rate_limited: () => 'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.',
+  invalid_device_key: () => 'مفتاح الجهاز غير صالح أو غير مفعّل.',
+  tariff_in_use: () => 'هذه التعريفة مستخدمة في مشروع أو أكثر.',
+  solar_unavailable: () => 'خدمة بيانات الطاقة الشمسية (PVGIS) غير متاحة الآن. حاول لاحقًا.',
+  self_delete: () => 'لا يمكنك حذف حسابك من هنا.',
+  bad_request: () => 'الطلب غير صالح.',
+  // Field errors.
+  required: () => 'مطلوب.',
+  invalid_email: () => 'أدخل بريدًا إلكترونيًا صالحًا.',
+  too_long: (p) => `يجب ألا يزيد عن ${n(p.max)} ${unitAr(p, n(p.max))}.`,
+  too_short: (p) => `يجب ألا يقل عن ${n(p.min)} ${unitAr(p, n(p.min))}.`,
+  token_format: () => 'الرمز غير صالح.',
+  must_be_positive: () => 'يجب أن يكون أكبر من صفر.',
+  not_negative: () => 'يجب ألا يكون سالبًا.',
+  positive_integer: () => 'يجب أن يكون عددًا صحيحًا موجبًا.',
+  integer: () => 'يجب أن يكون عددًا صحيحًا.',
+  between: (p) => `يجب أن يكون بين ${n(p.min)} و${n(p.max)}.`,
+  below: (p) => `يجب أن يكون أقل من ${n(p.max)}.`,
+  at_most: (p) => `الحد الأقصى ${n(p.max)}${p.million ? ' مليون' : ''}.`,
+  invalid_timezone: () => 'يجب أن تكون منطقة زمنية صحيحة مثل Africa/Cairo.',
+  coordinates_together: () => 'أدخل خط العرض وخط الطول معًا.',
+  one_of: (p) =>
+    `يجب أن يكون واحدًا من: ${(Array.isArray(p.values) ? p.values : []).map((v) => VALUES[String(v)] ?? String(v)).join('، ')}.`,
+  invalid_date: () => 'يجب أن يكون تاريخًا بالصيغة YYYY-MM-DD.',
+  invalid_month: () => 'يجب أن يكون شهرًا بالصيغة YYYY-MM.',
+  invalid_time: (p) => `يجب أن يكون وقتًا بصيغة RFC 3339، مثل ${String(p.example ?? '')}.`,
+  before_end: () => 'يجب أن يكون قبل تاريخ النهاية.',
+  not_after_end: () => 'يجب ألا يكون بعد تاريخ النهاية.',
+  range_too_long: (p) => `يجب ألا تتجاوز المدة ${n(p.max)} شهرًا.`,
+  range_too_long_for_resolution: () => 'المدة طويلة جدًا لهذه الدقة.',
+  min_items: () => 'يجب أن يحتوي على عنصر واحد على الأقل.',
+  max_items: (p) => `يجب ألا يزيد عن ${n(p.max)} عنصرًا.`,
+  too_old: (p) => `يجب ألا يكون أقدم من ${n(p.max)} أيام.`,
+  in_future: () => 'يجب ألا يكون في المستقبل.',
+  expired_activation_token: () => 'رابط التفعيل غير صالح أو منتهي الصلاحية.',
+  expired_reset_token: () => 'رابط إعادة تعيين كلمة المرور غير صالح أو منتهي الصلاحية.',
+  email_taken: () => 'يوجد حساب بهذا البريد الإلكتروني بالفعل.',
+  device_uid_taken: () => 'هناك جهاز مسجَّل بهذا المعرّف بالفعل.',
+  tariff_required: () => 'اختر تعريفة أو أدخل سعرًا ثابتًا للكيلوواط ساعة.',
+  scheme_without_rates: () => 'هذه التعريفة ليست لها أسعار بعد.',
+}
 
 const API_FIELDS: Record<string, string> = {
   name: 'الاسم',
@@ -243,15 +257,7 @@ export const ar: Dictionary = {
     unreachable: 'تعذر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.',
     generic: 'حدث خطأ ما.',
     status: (status: number) => `فشل الطلب (الحالة ${status})`,
-    api: (message: string): string | undefined => {
-      const exact = API_MESSAGES[message]
-      if (exact) return exact
-      for (const [pattern, text] of API_PATTERNS) {
-        const m = message.match(pattern)
-        if (m) return text(...m.slice(1))
-      }
-      return undefined
-    },
+    api: (code: string, params: Record<string, unknown> = {}): string | undefined => API_CODES[code]?.(params),
     field: (field: string): string => API_FIELDS[field] ?? field.replaceAll('_', ' '),
   },
   validation: {

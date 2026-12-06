@@ -1,4 +1,4 @@
-import type { Project, SolarEstimate, TariffScheme, TariffTier } from '../network/types'
+import type { SolarEstimate, TariffScheme } from '../network/types'
 
 // Fallback sizing assumptions, used only when the site's location (and so
 // its PVGIS estimate) is unknown, and shown to the user when they are.
@@ -10,71 +10,9 @@ export const PERFORMANCE_RATIO = 0.75
 export const FALLBACK_DAILY_KWH_PER_KWP = PEAK_SUN_HOURS * PERFORMANCE_RATIO
 export const DAYS_PER_MONTH = 30
 
-/** Cost of `kwh` under progressive tiers: each band is priced at its own rate. */
-export function tieredCost(tiers: TariffTier[], kwh: number): number {
-  let total = 0
-  for (const tier of tiers) {
-    const from = Number(tier.from_kwh)
-    if (kwh <= from) continue
-    const to = tier.to_kwh === null ? Infinity : Number(tier.to_kwh)
-    total += (Math.min(kwh, to) - from) * Number(tier.rate_per_kwh)
-  }
-  return total
-}
-
 /** True when the scheme has rates the bill can be priced with. */
 export function schemeHasRates(scheme: TariffScheme): boolean {
   return scheme.tiers.length > 0 || (scheme.groups?.length ?? 0) > 0
-}
-
-/**
- * A month's bill for `kwh` under the scheme (same rule as the API): with
- * consumption groups, the group the month falls in prices the whole month
- * with its tiers and adds its fee; otherwise the progressive tiers. The
- * stamp is added on every kWh, and a month with no consumption costs the
- * scheme's zero-consumption fee when it has one.
- */
-export function schemeCost(scheme: TariffScheme, kwh: number): number {
-  if (!(kwh > 0) && scheme.zero_month_fee != null) return Number(scheme.zero_month_fee)
-  const stamp = kwh > 0 ? Number(scheme.stamp_per_kwh ?? 0) * kwh : 0
-  const groups = scheme.groups ?? []
-  if (groups.length > 0) {
-    const group = groups.find((g) => g.to_kwh === null || kwh <= Number(g.to_kwh)) ?? groups[groups.length - 1]
-    return tieredCost(group.tiers, kwh) + Number(group.monthly_fee) + stamp
-  }
-  return tieredCost(scheme.tiers, kwh) + stamp
-}
-
-/**
- * Monthly kWh that would produce `bill` under the project's tariff, or null
- * when the tariff is unknown. Above 0 kWh the cost never falls as use
- * rises, so a binary search finds it for tiered and grouped tariffs alike
- * (the zero-consumption fee only prices exactly 0 kWh, so it is left out).
- * A bill below the smallest group's fee gives 0.
- */
-export function monthlyKWhFromBill(
-  bill: number,
-  project: Pick<Project, 'flat_electricity_rate' | 'tariff_scheme_id'>,
-  scheme?: TariffScheme,
-): number | null {
-  if (!(bill > 0)) return bill === 0 ? 0 : null
-  if (project.tariff_scheme_id !== null) {
-    if (!scheme || !schemeHasRates(scheme)) return null
-    let low = 0
-    let high = 1000
-    while (schemeCost(scheme, high) < bill) {
-      high *= 2
-      if (high > 1e9) return null
-    }
-    for (let i = 0; i < 60; i++) {
-      const mid = (low + high) / 2
-      if (schemeCost(scheme, mid) < bill) low = mid
-      else high = mid
-    }
-    return high
-  }
-  const flat = project.flat_electricity_rate === null ? NaN : Number(project.flat_electricity_rate)
-  return flat > 0 ? bill / flat : null
 }
 
 /**

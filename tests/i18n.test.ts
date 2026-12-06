@@ -42,23 +42,24 @@ describe('dictionaries', () => {
   })
 })
 
-describe('API messages', () => {
+describe('API error codes', () => {
   const ar = dictionaryFor('ar')
   const en = dictionaryFor('en')
 
   it('keeps the API text in English', () => {
-    expect(en.errors.api('invalid authentication credentials')).toBeUndefined()
+    expect(en.errors.api('invalid_credentials')).toBeUndefined()
   })
 
-  it('translates known messages and patterns into Arabic', () => {
-    expect(ar.errors.api('invalid authentication credentials')).toMatch(/كلمة المرور/)
-    expect(ar.errors.api('must not be more than 100 characters long')).toContain('100')
-    expect(ar.errors.api('must be between -90 and 90')).toContain('-90')
+  it('words codes and their figures in Arabic', () => {
+    expect(ar.errors.api('invalid_credentials')).toMatch(/كلمة المرور/)
+    expect(ar.errors.api('too_long', { max: 100, unit: 'characters' })).toContain('100')
+    expect(ar.errors.api('between', { min: -90, max: 90 })).toContain('-90')
+    expect(ar.errors.api('one_of', { values: ['residential', 'farm'] })).toContain('سكني')
     expect(ar.errors.field('email')).toBe('البريد الإلكتروني')
   })
 
-  it('leaves unknown messages to the API text', () => {
-    expect(ar.errors.api('something new')).toBeUndefined()
+  it('leaves unknown codes to the API text', () => {
+    expect(ar.errors.api('something_new')).toBeUndefined()
     expect(ar.errors.field('some_field')).toBe('some field')
   })
 })

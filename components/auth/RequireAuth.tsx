@@ -5,7 +5,7 @@ import { browser } from 'react-dom'
 import { useFullPathname, useRouter } from '../../i18n/navigation'
 import { useI18n } from '../../i18n/I18nProvider'
 import { Alert, Box, Button, Center, Container, Heading, Spinner, Stack, Text } from '@chakra-ui/react'
-import { useSession } from '../../lib/session'
+import { useSignedIn } from '../../lib/session'
 import { useCurrentUser, useLogout, useResendActivation } from '../../hooks/api/useAuth'
 import { errorMessage } from '../../network/responses'
 import type { User } from '../../network/types'
@@ -37,10 +37,10 @@ export default function RequireAuth({ children }: { children: (user: User) => Re
 }
 
 function Guard({ children }: { children: (user: User) => ReactNode }) {
-  // The session lives in localStorage, which only exists in the browser.
-  use(browser('The session token is stored in localStorage.'))
+  // Whether the user signed in is kept in localStorage, which only exists in the browser.
+  use(browser('The signed-in state is stored in localStorage.'))
 
-  const token = useSession((s) => s.token)
+  const signedIn = useSignedIn()
   const router = useRouter()
   // ?next= carries the language prefix, so the user returns to the same page in the same language.
   const pathname = useFullPathname()
@@ -48,12 +48,12 @@ function Guard({ children }: { children: (user: User) => ReactNode }) {
   const { data: user, error, isPending } = useCurrentUser()
 
   useEffect(() => {
-    if (!token) {
+    if (!signedIn) {
       router.replace(`/login?next=${encodeURIComponent(pathname)}`)
     }
-  }, [token, router, pathname])
+  }, [signedIn, router, pathname])
 
-  if (!token) return <FullPageSpinner />
+  if (!signedIn) return <FullPageSpinner />
   if (error) {
     return (
       <Container maxW="md" py={16}>

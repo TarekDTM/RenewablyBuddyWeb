@@ -30,7 +30,7 @@ export default function SignUpUI() {
           if (error instanceof ApiError) {
             for (const field of ["name", "email", "password"] as const) {
               const message = error.fieldErrors[field]
-              if (message) setError(field, { message: fieldMessage(message, t) })
+              if (message) setError(field, { message: fieldMessage(error, field, t) })
             }
           }
         },

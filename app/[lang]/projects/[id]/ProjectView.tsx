@@ -93,7 +93,7 @@ export default function ProjectView({ id }: { id: number }) {
       )}
 
       <Stack gap={8} className="rb-stagger">
-        <PlanCard project={p} scheme={scheme} currency={currency} estimate={estimate} />
+        <PlanCard project={p} currency={currency} estimate={estimate} />
         <LiveStatus projectId={p.id} />
         <Box>
           <PowerCharts projectId={p.id} />

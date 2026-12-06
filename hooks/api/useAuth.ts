@@ -1,20 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../network/client'
-import type { AuthToken, User } from '../../network/types'
-import { useSession } from '../../lib/session'
+import type { User } from '../../network/types'
+import { useSession, useSignedIn } from '../../lib/session'
 
 export const authKeys = {
   me: ['me'] as const,
 }
 
-/** The signed-in user. Disabled while there is no token. */
+/** The signed-in user. Disabled while signed out. */
 export function useCurrentUser() {
-  const token = useSession((s) => s.token)
+  const signedIn = useSignedIn()
   return useQuery({
     // Signing in or out clears the whole cache, so the key needs no token.
     queryKey: authKeys.me,
     queryFn: async () => (await api<{ user: User }>('users/me')).user,
-    enabled: Boolean(token),
+    enabled: signedIn,
     staleTime: 60 * 1000,
   })
 }
@@ -24,10 +24,15 @@ export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (credentials: { email: string; password: string }) =>
-      api<{ data: AuthToken }>('tokens/authentication', { method: 'POST', body: credentials, auth: false }),
+      // The API keeps the token in an httpOnly cookie and returns its expiry.
+      api<{ data: { expiry: string } }>('tokens/authentication', {
+        method: 'POST',
+        body: { ...credentials, session: 'cookie' },
+        auth: false,
+      }),
     onSuccess: ({ data }) => {
       queryClient.clear()
-      setSession(data.token, data.expiry)
+      setSession(data.expiry)
     },
   })
 }

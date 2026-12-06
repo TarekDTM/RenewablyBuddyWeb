@@ -1,22 +1,38 @@
 import { en, type Dictionary } from '../i18n/dictionaries/en'
 
-// The API answers errors as {"error": "message"} or, for validation
-// failures, {"error": {"field": "message", ...}}. Its messages are in
-// English; errorMessage and fieldMessage show them in the page's language
-// where the dictionary knows them.
-export type APIErrorBody = { error: string | Record<string, string> }
+// The API answers errors as {"error": "message", "code": "..."} or, for
+// validation failures, {"error": {"field": "message"}, "code":
+// "validation_failed", "fields": {"field": {"code": "...", "params": {...}}}}.
+// Its messages are English; errorMessage and fieldMessage word the codes in
+// the page's language where the dictionary knows them, and fall back to the
+// English message otherwise.
+export interface FieldDetail {
+  code: string
+  params?: Record<string, unknown>
+}
+
+export type APIErrorBody = {
+  error: string | Record<string, string>
+  code?: string
+  fields?: Record<string, FieldDetail>
+}
 
 export class ApiError extends Error {
   readonly status: number
-  /** Per-field messages from a 422 validation failure, if any. */
+  /** The API's code for the error, e.g. invalid_credentials or validation_failed. */
+  readonly code?: string
+  /** Per-field English messages from a 422 validation failure, if any. */
   readonly fieldErrors: Record<string, string>
+  /** Per-field codes and figures from a 422 validation failure. */
+  readonly fieldDetails: Record<string, FieldDetail>
   /** False when the server sent no message, so the text is only the status. */
   readonly hasServerMessage: boolean
   /** The server's message for the whole request, when it sent one. */
   readonly serverMessage?: string
 
   constructor(status: number, body: unknown) {
-    const error = (body as APIErrorBody | null)?.error
+    const parsed = body as APIErrorBody | null
+    const error = parsed?.error
     const fieldErrors = error && typeof error === 'object' ? error : {}
     const fromServer =
       typeof error === 'string'
@@ -29,7 +45,9 @@ export class ApiError extends Error {
     super(fromServer || en.errors.status(status))
     this.name = 'ApiError'
     this.status = status
+    this.code = parsed?.code
     this.fieldErrors = fieldErrors
+    this.fieldDetails = parsed?.fields ?? {}
     this.hasServerMessage = fromServer !== ''
     if (typeof error === 'string') this.serverMessage = error
   }
@@ -39,9 +57,11 @@ export class ApiError extends Error {
 export function errorMessage(error: unknown, t: Dictionary = en): string {
   if (error instanceof ApiError) {
     if (!error.hasServerMessage) return t.errors.status(error.status)
-    if (error.serverMessage !== undefined) return fieldMessage(error.serverMessage, t)
-    return Object.entries(error.fieldErrors)
-      .map(([field, msg]) => `${t.errors.field(field)}: ${fieldMessage(msg, t)}`)
+    if (error.serverMessage !== undefined) {
+      return (error.code && t.errors.api(error.code)) || error.serverMessage
+    }
+    return Object.keys(error.fieldErrors)
+      .map((field) => `${t.errors.field(field)}: ${fieldMessage(error, field, t)}`)
       .join('\n')
   }
   if (error instanceof TypeError) return t.errors.unreachable
@@ -49,7 +69,8 @@ export function errorMessage(error: unknown, t: Dictionary = en): string {
   return t.errors.generic
 }
 
-/** One of the API's messages in the page's language, or as sent when unknown. */
-export function fieldMessage(message: string, t: Dictionary = en): string {
-  return t.errors.api(message) ?? message
+/** The API's message about one field, in the page's language where the dictionary knows its code. */
+export function fieldMessage(error: ApiError, field: string, t: Dictionary = en): string {
+  const detail = error.fieldDetails[field]
+  return (detail && t.errors.api(detail.code, detail.params ?? {})) || error.fieldErrors[field] || ''
 }

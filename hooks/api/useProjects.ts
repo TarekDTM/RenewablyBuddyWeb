@@ -9,6 +9,7 @@ import type {
   ProjectInput,
   SavingsReport,
   SolarEstimate,
+  TariffQuote,
   TariffScheme,
   TelemetryPoint,
 } from '../../network/types'
@@ -105,6 +106,35 @@ export function useDeleteProject() {
       queryClient.invalidateQueries({ queryKey: projectKeys.detail(id), refetchType: 'none' })
       queryClient.invalidateQueries({ queryKey: projectKeys.list() })
     },
+  })
+}
+
+/**
+ * The monthly kWh behind the project's monthly bill, worked out by the API
+ * with its tariff (POST /tariff-quote): undefined while loading, null when
+ * the project has no usable tariff.
+ */
+export function useMonthlyKWhFromBill(
+  project: Pick<Project, 'monthly_bill' | 'tariff_scheme_id' | 'flat_electricity_rate'>,
+) {
+  const tariff =
+    project.tariff_scheme_id !== null
+      ? { scheme_id: project.tariff_scheme_id }
+      : project.flat_electricity_rate !== null && Number(project.flat_electricity_rate) > 0
+        ? { flat_rate: project.flat_electricity_rate }
+        : null
+  return useQuery({
+    queryKey: ['tariff-quote', tariff, project.monthly_bill],
+    queryFn: async () => {
+      const { data } = await api<{ data: TariffQuote }>('tariff-quote', {
+        method: 'POST',
+        body: { ...tariff, bills: [project.monthly_bill] },
+      })
+      const kwh = data.bills[0]?.kwh
+      return kwh == null ? null : Number(kwh)
+    },
+    enabled: tariff !== null,
+    staleTime: 10 * 60 * 1000,
   })
 }
 

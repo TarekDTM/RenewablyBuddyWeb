@@ -32,7 +32,7 @@ emails open this app.
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm typecheck` | TypeScript check |
 | `pnpm lint` | [oxlint](https://oxc.rs) with the React, Next.js, accessibility and import rules (`.oxlintrc.json`). Errors fail; warnings are suggestions |
-| `pnpm test` | Unit tests (Vitest, `tests/`): tariff pricing against the same hand-worked bills as the API's Go tests, the bill-to-kWh inverse, locale paths and redirects, dictionaries, and API error translation |
+| `pnpm test` | Unit tests (Vitest, `tests/`): sizing helpers, locale paths and redirects, dictionaries, and wording API errors by code |
 
 CI (`.github/workflows/ci.yml`) runs install, typecheck, lint, test and build. pnpm's version
 comes from `packageManager` in `package.json`, in CI and in the Dockerfile.
@@ -65,11 +65,12 @@ The app is in English and Arabic. Every page lives under a language prefix, `/en
   "back" chevrons (`.rb-flip-rtl`) mirror.
 - Panel-health findings are worded by the app from their `code` and `params`, so they are
   translated too.
-- The API's error messages are English. `t.errors.api(message)` translates the ones users can
-  meet (wrong password, taken email, expired links, field rules such as "must not be more than
-  100 characters long") and `t.errors.field(name)` names the field; `errorMessage(error, t)` and
-  `fieldMessage(message, t)` in `network/responses.ts` use them. A message the table doesn't
-  know is shown as the API wrote it, so add new API messages to `ar.ts`.
+- The API's error messages are English, but each comes with a stable `code` and, for a field,
+  the figures in it (`{"code": "too_long", "params": {"max": 100, "unit": "characters"}}`).
+  `t.errors.api(code, params)` words them and `t.errors.field(name)` names the field;
+  `errorMessage(error, t)` and `fieldMessage(error, field, t)` in `network/responses.ts` use
+  them. A code `ar.ts` doesn't know shows the API's English message, so add new codes there (the
+  API lists them in `internal/validator/codes.go`).
 - Arabic text uses IBM Plex Sans Arabic, loaded with `next/font`.
 
 To add a language: add it to `locales` in `i18n/config.ts`, add a dictionary typed as
@@ -92,8 +93,12 @@ Paths below are shown without the language prefix.
 | `/profile` | Account details, password change and sign-out |
 
 Signed-in pages are wrapped in `components/auth/RequireAuth`. It sends signed-out visitors to
-`/login?next=…` and asks unactivated users to activate first. The session token lives in
-`localStorage` (`lib/session.ts`). Any 401 from the API clears it. `lib/safeRedirect.ts` only
+`/login?next=…` and asks unactivated users to activate first. The session token never reaches
+the page: sign-in asks the API for a cookie session, so the token lives in an httpOnly cookie
+and every request is sent with credentials. `lib/session.ts` keeps only the session's expiry in
+`localStorage`, to choose between the sign-in page and loading the user; it holds nothing secret.
+Any 401 from the API clears it. The API must be on the same site as the app (see the API's
+README, "Signing in"), and the app's origin in `TRUSTED_CORS_ORIGINS`. `lib/safeRedirect.ts` only
 follows `?next=` paths on this site, so a link can't redirect to another site after sign-in.
 
 ## Code layout
@@ -116,9 +121,10 @@ follows `?next=` paths on this site, so a link can't redirect to another site af
 
 The suggested system size is daily use ÷ the location's yield per kWp. Daily use comes from the
 appliance list when there is one, otherwise from the monthly bill converted to kWh with the
-project's tariff. Official tariffs can be progressive tiers or, like Egypt's, consumption groups
-with their own tiers and a monthly fee (`schemeCost` in `lib/solar.ts`, the same rule as the API);
-the bill is converted back to kWh by binary search, since the cost never falls as use rises.
+project's tariff. The API does that conversion (`POST /v1/tariff-quote`, through
+`useMonthlyKWhFromBill`), so the app never repeats the pricing rules: progressive tiers, or
+consumption groups with their own tiers and monthly fee, the consumption stamp and the
+zero-consumption fee.
 
 When the site's location is known, the yield comes from PVGIS through the API's
 `/v1/solar-estimate`, for example 4.99 kWh per kWp per day in Cairo after losses. The project page

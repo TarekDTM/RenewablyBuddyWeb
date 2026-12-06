@@ -3,11 +3,11 @@
 import { Card, Heading, SimpleGrid, Skeleton, Stack, Stat, Text } from "@chakra-ui/react"
 import { useI18n } from "@/i18n/I18nProvider"
 import MonthlyBarChart from "@/components/charts/MonthlyBarChart"
-import type { Project, SolarEstimate, TariffScheme } from "@/network/types"
+import { useMonthlyKWhFromBill } from "@/hooks/api/useProjects"
+import type { Project, SolarEstimate } from "@/network/types"
 import {
   DAYS_PER_MONTH,
   facing,
-  monthlyKWhFromBill,
   PEAK_SUN_HOURS,
   PERFORMANCE_RATIO,
   suggestedSystemKWp,
@@ -23,18 +23,18 @@ export interface EstimateState {
 /** The sizing estimate: what the bill, appliances and local sunshine say about the system needed. */
 export default function PlanCard({
   project,
-  scheme,
   currency,
   estimate,
 }: {
   project: Project
-  scheme?: TariffScheme
   currency: string
   estimate: EstimateState
 }) {
   const { t, f } = useI18n()
   const pl = t.plan
-  const monthlyFromBill = monthlyKWhFromBill(Number(project.monthly_bill), project, scheme)
+  // The API works the kWh out with the project's tariff.
+  const billQuote = useMonthlyKWhFromBill(project)
+  const monthlyFromBill = billQuote.data ?? null
   const dailyFromAppliances = project.daily_load_kwh !== null ? Number(project.daily_load_kwh) : null
   // Prefer the appliance list; fall back to the bill.
   const daily = dailyFromAppliances ?? (monthlyFromBill !== null ? monthlyFromBill / DAYS_PER_MONTH : null)
@@ -130,7 +130,7 @@ export default function PlanCard({
           )}
           <Text fontSize="xs" color="app.muted">
             {pl.confirm}
-            {project.tariff_scheme_id !== null && !scheme && pl.tiersLoading}
+            {project.tariff_scheme_id !== null && billQuote.isLoading && pl.tiersLoading}
           </Text>
         </Stack>
       </Card.Body>
