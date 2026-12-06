@@ -527,16 +527,18 @@ export const en = {
     lowWarning:
       "Your panels are producing well below what's typical here for this time of year. A cloudy spell can explain it; " +
       'if it lasts, check for dust, shading or a fault.',
-    savedThisMonth: 'Saved this month',
+    savedSince: (month: string) => `Saved since ${month}`,
+    thisMonth: (saved: string, solar: string, days: string) =>
+      `This month so far (${days} days of readings): saved ${saved}, ${solar} kWh from solar.`,
     wouldHavePaid: 'Would have paid',
     paidForGrid: 'Paid for grid power',
     solarProduced: 'Solar produced',
     chartTitle: (currency: string) => `Savings per month (${currency})`,
     noReadings: 'No readings yet, so there are no savings to show.',
-    explanation: (total: string) =>
+    explanation:
       'Savings = what your whole load would have cost from the grid, minus what you paid for the energy you actually ' +
       'imported, priced with your tariff per calendar month (official tariffs include the monthly service fee, the consumption stamp where it applies, and the fee for a month with zero use). ' +
-      `Exported energy isn't credited. Total for the last 12 months: ${total}.`,
+      "Exported energy isn't credited. The totals cover the last 12 months; the current month counts only the days so far.",
     noRatesWarning: "The project's tariff has no rates yet, so costs can't be calculated.",
   },
   health: {
