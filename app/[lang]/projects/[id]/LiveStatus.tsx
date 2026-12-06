@@ -81,6 +81,11 @@ export default function LiveStatus({ projectId }: { projectId: number }) {
                 <Stat.ValueText>
                   <RollingValue value={r.battery_soc_pct === null ? "—" : `${formatNumber(r.battery_soc_pct, 0)}%`} />
                 </Stat.ValueText>
+                {r.battery_stored_kwh !== null && r.battery_capacity_kwh != null && (
+                  <Stat.HelpText>
+                    {l.stored(formatNumber(r.battery_stored_kwh, 1), formatNumber(r.battery_capacity_kwh, 1))}
+                  </Stat.HelpText>
+                )}
                 {r.battery_voltage_v !== null && <Stat.HelpText>{formatNumber(r.battery_voltage_v, 1)} V</Stat.HelpText>}
               </Stat.Root>
             </SimpleGrid>

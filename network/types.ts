@@ -122,6 +122,9 @@ export interface Device {
   is_active: boolean
   last_seen_at: string | null
   created_at: string
+  /** The battery's usable capacity as the inverter last reported it; null until it does. */
+  battery_capacity_kwh: number | null
+  battery_capacity_reported_at: string | null
 }
 
 export interface TelemetryPoint {
@@ -142,6 +145,9 @@ export interface LatestReading {
   pv_power_watts: number | null
   battery_soc_pct: number | null
   battery_voltage_v: number | null
+  /** The capacity the inverter reported, and the charge times it. */
+  battery_capacity_kwh?: number | null
+  battery_stored_kwh: number | null
   load_power_watts: number | null
   grid_power_watts: number | null
   /** From the monitoring board. */

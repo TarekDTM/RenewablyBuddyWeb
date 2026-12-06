@@ -40,7 +40,7 @@ function NewKey({ device, apiKey, onClose }: { device: Device; apiKey: string; o
   const [example] = useState(
     () => `curl -X POST ${API_URL}/telemetry \\
   -H "X-Device-Key: ${apiKey}" -H "Content-Type: application/json" \\
-  -d '{"readings":[{"recorded_at":"${new Date().toISOString().slice(0, 19)}Z","pv_power_watts":1500,"load_power_watts":900,"grid_power_watts":-600,"battery_soc_pct":80}]}'`,
+  -d '{"readings":[{"recorded_at":"${new Date().toISOString().slice(0, 19)}Z","pv_power_watts":1500,"load_power_watts":900,"grid_power_watts":-600,"battery_soc_pct":80,"battery_capacity_kwh":10}]}'`,
   )
   const { t } = useI18n()
   const dv = t.devices
@@ -130,6 +130,7 @@ export default function DevicesSection({ projectId }: { projectId: number }) {
                   <Table.ColumnHeader>{dv.colId}</Table.ColumnHeader>
                   <Table.ColumnHeader>{dv.colStatus}</Table.ColumnHeader>
                   <Table.ColumnHeader>{dv.colLast}</Table.ColumnHeader>
+                  <Table.ColumnHeader title={dv.batteryHelp}>{dv.colBattery}</Table.ColumnHeader>
                   <Table.ColumnHeader textAlign="end">{dv.colActions}</Table.ColumnHeader>
                 </Table.Row>
               </Table.Header>
@@ -144,6 +145,9 @@ export default function DevicesSection({ projectId }: { projectId: number }) {
                       <Badge colorPalette={d.is_active ? "green" : "gray"}>{d.is_active ? dv.active : dv.disabled}</Badge>
                     </Table.Cell>
                     <Table.Cell>{d.last_seen_at ? f.dateTime(d.last_seen_at) : dv.never}</Table.Cell>
+                    <Table.Cell title={dv.batteryHelp}>
+                      {d.battery_capacity_kwh === null ? "—" : dv.batteryCapacity(f.number(d.battery_capacity_kwh, 1))}
+                    </Table.Cell>
                     <Table.Cell>
                       <HStack justify="end" gap={1}>
                         <Button
