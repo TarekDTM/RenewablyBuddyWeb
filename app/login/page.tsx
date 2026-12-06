@@ -1,17 +1,11 @@
-
-
-import { getQueryClientSingleton } from "../../lib/QueryClient/get-query-client";
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { Suspense } from "react";
 import LoginUI from "../../components/screens/login";
 
-export default async function Login() {
-
-  const queryClient = getQueryClientSingleton()
-
-
+export default function Login() {
+  // LoginUI reads ?next= with useSearchParams, which needs a Suspense boundary.
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
+    <Suspense>
       <LoginUI />
-    </HydrationBoundary>
+    </Suspense>
   );
 }

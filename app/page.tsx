@@ -1,67 +1,68 @@
-import Image from "next/image";
+import NextLink from "next/link";
+import { Box, Button, Container, Flex, Heading, HStack, SimpleGrid, Stack, Text } from "@chakra-ui/react";
+import Logo from "../components/layout/Logo";
+
+const FEATURES = [
+  {
+    title: "Size your system",
+    body: "Tell us your bill and appliances and get a suggested solar system size for your home or farm.",
+  },
+  {
+    title: "Watch it live",
+    body: "Connect your inverter or meter and see solar, load, grid and battery power as it happens.",
+  },
+  {
+    title: "Count the savings",
+    body: "Each month we price your energy with your own tariff and show what solar saved you.",
+  },
+];
 
 export default function Home() {
-
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black"> 
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-39.5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid  px-5 transition-colors hover:border-transparent ] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-39.5"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+    <Box minH="100vh" bg="app.background">
+      <Container maxW="6xl">
+        <Flex h={16} align="center" justify="space-between">
+          <Logo />
+          <HStack gap={2}>
+            <Button asChild variant="ghost">
+              <NextLink href="/login">Sign in</NextLink>
+            </Button>
+            <Button asChild colorPalette="brand">
+              <NextLink href="/signup">Get started</NextLink>
+            </Button>
+          </HStack>
+        </Flex>
 
-        </div>
-      </main>
-    </div>
+        <Stack gap={6} py={{ base: 16, md: 28 }} maxW="3xl">
+          <Heading as="h1" size={{ base: "4xl", md: "6xl" }} lineHeight="1.05" letterSpacing="tight">
+            Save money. Save the planet.
+          </Heading>
+          <Text fontSize={{ base: "lg", md: "xl" }} color="app.muted">
+            Renewable Buddy helps you plan a solar system and then shows, month by month, how much it saves you.
+          </Text>
+          <HStack gap={3}>
+            <Button asChild colorPalette="brand" size="lg">
+              <NextLink href="/signup">Get your free solar plan</NextLink>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <NextLink href="/login">I have an account</NextLink>
+            </Button>
+          </HStack>
+        </Stack>
+
+        <SimpleGrid columns={{ base: 1, md: 3 }} gap={6} pb={24}>
+          {FEATURES.map((f) => (
+            <Box key={f.title} p={6} bg="app.surface" rounded="xl" borderWidth="1px" borderColor="app.border">
+              <Text fontWeight="semibold" fontSize="lg">
+                {f.title}
+              </Text>
+              <Text mt={2} color="app.muted">
+                {f.body}
+              </Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Container>
+    </Box>
   );
 }

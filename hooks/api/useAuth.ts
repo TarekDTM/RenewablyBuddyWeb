@@ -1,59 +1,83 @@
-// src/hooks/api/useAuth.ts
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '@/lib/api-client';
-
-export interface User {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-}
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../network/client'
+import type { AuthToken, User } from '../../network/types'
+import { useSession } from '../../lib/session'
 
 export const authKeys = {
-  session: ['auth-session'] as const,
-};
+  me: ['me'] as const,
+}
 
-export function useAuth() {
-  const queryClient = useQueryClient();
+/** The signed-in user. Disabled while there is no token. */
+export function useCurrentUser() {
+  const token = useSession((s) => s.token)
+  return useQuery({
+    // Signing in or out clears the whole cache, so the key needs no token.
+    queryKey: authKeys.me,
+    queryFn: async () => (await api<{ user: User }>('users/me')).user,
+    enabled: Boolean(token),
+    staleTime: 60 * 1000,
+  })
+}
 
-  // 1. Get Current User Session
-  const { data: user, isLoading, isError } = useQuery<User | null, Error>({
-    queryKey: authKeys.session,
-    queryFn: () => apiClient<User>('/auth/me'),
-    retry: false, 
-    staleTime: 1000 * 60 * 10, // Keep session fresh for 10 minutes
-  });
-
-  // 2. Login Mutation
-  const loginMutation = useMutation({
-    mutationFn: (credentials: Record<string, string>) => 
-      apiClient<User>('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(credentials),
-      }),
-    onSuccess: (userData) => {
-      // Direct cache update following TanStack best practices
-      queryClient.setQueryData(authKeys.session, userData);
+export function useLogin() {
+  const setSession = useSession((s) => s.setSession)
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (credentials: { email: string; password: string }) =>
+      api<{ data: AuthToken }>('tokens/authentication', { method: 'POST', body: credentials, auth: false }),
+    onSuccess: ({ data }) => {
+      queryClient.clear()
+      setSession(data.token, data.expiry)
     },
-  });
+  })
+}
 
-  // 3. Logout Mutation
-  const logoutMutation = useMutation({
-    mutationFn: () => apiClient<void>('/auth/logout', { method: 'POST' }),
-    onSuccess: () => {
-      // Wipe the query cache entirely on logout
-      queryClient.setQueryData(authKeys.session, null);
-      queryClient.clear(); 
+export function useLogout() {
+  const clear = useSession((s) => s.clear)
+  const queryClient = useQueryClient()
+  return useMutation({
+    // Signing out locally must work even if the server is unreachable.
+    mutationFn: () => api<unknown>('tokens/authentication', { method: 'DELETE' }).catch(() => undefined),
+    onSettled: () => {
+      clear()
+      queryClient.clear()
     },
-  });
+  })
+}
 
-  return {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-    isError,
-    login: loginMutation.mutateAsync,
-    isLoggingIn: loginMutation.isPending,
-    logout: logoutMutation.mutate,
-  };
+export function useSignup() {
+  return useMutation({
+    mutationFn: (input: { name: string; email: string; password: string }) =>
+      api<{ user: User }>('users', { method: 'POST', body: input, auth: false }),
+  })
+}
+
+export function useActivate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (token: string) =>
+      api<{ user: User }>('users/activated', { method: 'PUT', body: { token }, auth: false }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.me }),
+  })
+}
+
+export function useResendActivation() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api<{ message: string }>('tokens/activation', { method: 'POST', body: { email }, auth: false }),
+  })
+}
+
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (email: string) =>
+      api<{ message: string }>('tokens/password-reset', { method: 'POST', body: { email }, auth: false }),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (input: { token: string; password: string }) =>
+      api<{ message: string }>('users/password', { method: 'PUT', body: input, auth: false }),
+  })
 }

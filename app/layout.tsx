@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { UiProvider } from "../components/ui/provider"
+import "./motion.css";
+import { UiProvider } from "../components/ui/provider";
+import { Toaster } from "../components/ui/toaster";
 
 import Providers from "./providers";
 
@@ -10,7 +12,6 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -18,7 +19,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Renewable Buddy",
-  description: "Your helper to a better energy usage",
+  description: "Plan your solar system and see what it saves you",
 };
 
 export default function RootLayout({
@@ -26,20 +27,16 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
   return (
-    <html
-      suppressHydrationWarning
-    >
-      <body className=" w-screen h-screen">
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <body>
         <Providers>
           <UiProvider>
-
             {children}
+            <Toaster />
           </UiProvider>
         </Providers>
       </body>
-
     </html>
   );
 }

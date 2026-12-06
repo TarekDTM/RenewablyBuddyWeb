@@ -3,12 +3,16 @@ import {
   defaultShouldDehydrateQuery,
   environmentManager,
 } from '@tanstack/react-query'
+import { ApiError } from '../../network/responses'
 
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,
+        // Retrying a 4xx (signed out, not found, invalid) cannot succeed.
+        retry: (failureCount, error) =>
+          !(error instanceof ApiError && error.status < 500) && failureCount < 2,
       },
       dehydrate: {
         // include pending queries in dehydration

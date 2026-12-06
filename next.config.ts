@@ -4,13 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: true,
   poweredByHeader: false,
+  output: "standalone",
   experimental: {
     agentUpgrade: "security",
   },
-  images:{
-        remotePatterns: [new URL('https://picsum.photos/id/100/200/300')],
-
-  }
 };
 
 export default nextConfig;

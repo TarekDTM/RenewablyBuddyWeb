@@ -1,0 +1,271 @@
+/*
+ * Motion, modelled on iOS: quick, physical and purposeful.
+ *
+ * - Curves: iOS uses springs. --ease-ios is the curve of its sheet and
+ *   navigation springs (fast start, long soft settle); --ease-spring
+ *   overshoots slightly, for small elements that "land" (thumbs, values).
+ * - Durations: 0.2–0.5 s. Nothing decorative loops.
+ * - Navigation: pushing to a deeper page slides it in from the right while
+ *   the old page shifts left and dims, like UINavigationController; going
+ *   back reverses it. Switching sections (the header's nav) crossfades, like
+ *   switching tabs. The header stays put.
+ * - Everything respects prefers-reduced-motion.
+ */
+
+:root {
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 120ms;
+  --dur-quick: 240ms;
+  --dur-nav: 480ms;
+}
+
+/* ---------------------------------------------------------- navigation */
+
+::view-transition {
+  /* Clicks during a transition reach the live page. */
+  pointer-events: none;
+}
+
+::view-transition-old(.nav-forward) {
+  animation: var(--dur-nav) var(--ease-ios) both rb-push-out;
+}
+::view-transition-new(.nav-forward) {
+  animation: var(--dur-nav) var(--ease-ios) both rb-push-in;
+}
+::view-transition-old(.nav-back) {
+  animation: var(--dur-nav) var(--ease-ios) both rb-pop-out;
+}
+::view-transition-new(.nav-back) {
+  animation: var(--dur-nav) var(--ease-ios) both rb-pop-in;
+}
+::view-transition-old(.nav-tab) {
+  animation: 160ms ease-out both rb-fade-out;
+}
+::view-transition-new(.nav-tab) {
+  animation: 280ms var(--ease-out-soft) 60ms both rb-fade-in;
+}
+
+/* The new page covers the old one, as in iOS. */
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back) {
+  z-index: 2;
+}
+
+@keyframes rb-push-in {
+  from {
+    translate: 100% 0;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0.12);
+  }
+  to {
+    translate: 0 0;
+    box-shadow: -12px 0 32px rgb(0 0 0 / 0);
+  }
+}
+@keyframes rb-push-out {
+  to {
+    translate: -30% 0;
+    opacity: 0.6;
+  }
+}
+@keyframes rb-pop-in {
+  from {
+    translate: -30% 0;
+    opacity: 0.6;
+  }
+}
+@keyframes rb-pop-out {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes rb-fade-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes rb-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A project's title flies from its card to the page heading and back. */
+::view-transition-group(.morph) {
+  animation-duration: var(--dur-nav);
+  animation-timing-function: var(--ease-ios);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: rb-via-blur;
+}
+@keyframes rb-via-blur {
+  40% {
+    filter: blur(1.5px);
+  }
+}
+
+/* The header never moves. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* ---------------------------------------------------------- touch */
+
+/* Press: controls sink slightly while held and spring back on release. */
+button,
+[role="button"],
+.rb-pressable {
+  transition:
+    transform var(--dur-quick) var(--ease-spring),
+    background-color var(--dur-quick) var(--ease-out-soft),
+    border-color var(--dur-quick) var(--ease-out-soft),
+    box-shadow var(--dur-quick) var(--ease-out-soft),
+    color var(--dur-quick) var(--ease-out-soft),
+    opacity var(--dur-quick) var(--ease-out-soft);
+  -webkit-tap-highlight-color: transparent;
+}
+button:not(:disabled):active,
+[role="button"]:active {
+  transform: scale(0.96);
+  transition-duration: var(--dur-press);
+  transition-timing-function: ease-out;
+}
+/* Cards that open something sink less than buttons do. */
+.rb-pressable:active {
+  transform: scale(0.98);
+  transition-duration: var(--dur-press);
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .rb-pressable:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ---------------------------------------------------------- arrival */
+
+/* Sections of a page arrive one after another, rising into place. */
+.rb-stagger > * {
+  animation: rb-rise 560ms var(--ease-ios) both;
+}
+.rb-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.rb-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.rb-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.rb-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.rb-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.rb-stagger > *:nth-child(6) { animation-delay: 250ms; }
+.rb-stagger > *:nth-child(7) { animation-delay: 300ms; }
+.rb-stagger > *:nth-child(n + 8) { animation-delay: 340ms; }
+
+@keyframes rb-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.985;
+  }
+}
+
+/* Content replacing a skeleton fades in rather than popping. */
+.rb-reveal {
+  animation: rb-fade-in 320ms var(--ease-out-soft) both;
+}
+
+/* A changed live value rolls in from below, like iOS numeric text. */
+.rb-roll {
+  display: inline-block;
+  animation: rb-roll 420ms var(--ease-spring) both;
+}
+@keyframes rb-roll {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+    filter: blur(2px);
+  }
+}
+
+/* ---------------------------------------------------------- charts */
+
+/* Bars grow out of the baseline, one after another. */
+.rb-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rb-grow 620ms var(--ease-ios) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+  transition: opacity 200ms var(--ease-out-soft);
+}
+.rb-bar[data-negative] {
+  transform-origin: 50% 0%;
+}
+@keyframes rb-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* Lines draw themselves from left to right. */
+.rb-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: rb-draw 900ms var(--ease-ios) both;
+}
+@keyframes rb-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* The hover dot settles onto the line. */
+.rb-dot {
+  animation: rb-pop 260ms var(--ease-spring) both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes rb-pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+
+/* Tooltips appear with a short scale-in from the pointer side. */
+.rb-tooltip {
+  animation: rb-tip 180ms var(--ease-out-soft) both;
+}
+@keyframes rb-tip {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* ---------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  button:active,
+  [role="button"]:active,
+  .rb-pressable:active,
+  .rb-pressable:hover {
+    transform: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

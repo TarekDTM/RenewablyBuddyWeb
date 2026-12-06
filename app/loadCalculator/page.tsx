@@ -1,54 +1,27 @@
 "use client"
-import Image from "next/image";
-import { Box, Button, Container, Flex, HStack, Input } from "@chakra-ui/react"
 
-import { PasswordInput, PasswordStrengthMeter } from "../../components/ui/password-input";
-import { useState } from "react";
-import CategoryItem from "./components/CategoryItem";
-import LoadItem from "./components/LoadItem";
-import SelectedLoadItem from "./components/selectedLoadItem";
+import { useState } from "react"
+import { Heading, Stack, Text } from "@chakra-ui/react"
+import RequireAuth from "../../components/auth/RequireAuth"
+import LoadCalculator from "../../components/ui/loadCalculator"
+import type { SelectedLoad } from "../../components/ui/loadCalculator/types"
 
-export default function Home() {
+export default function LoadCalculatorPage() {
+  const [loads, setLoads] = useState<SelectedLoad[]>([])
 
-    
-    return (
-        <Box height={"vh"}>
-
-        <Container  className="bg-white" >
-                <div className="flex-col justify-between h-full ">
-                    <Box className="flex flex-row w-1/2 gap-x-4 overflow-x-scroll">
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    <CategoryItem   img="https://picsum.photos/id/100/200/300" name="Kitchen"/>
-                    </Box>
-                    <Box className="flex flex-row justify-between flex-wrap w-1/2">
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-                    <LoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"/>
-
-                    </Box>
-                    <SelectedLoadItem img="https://picsum.photos/id/100/200/300" name="fridge" description="approximately 400W"  />
-                </div>
-        </Container>
-               <Container className="bg-black" >
-                <div  >
-                    <h1>Total Load</h1>
-                </div>
-        </Container>
-         </Box>
-    );
+  return (
+    <RequireAuth>
+      {() => (
+        <Stack gap={6}>
+          <Stack gap={1}>
+            <Heading size="2xl">Load calculator</Heading>
+            <Text color="app.muted">
+              Add the appliances you use to see your daily electricity use and a suggested solar system size.
+            </Text>
+          </Stack>
+          <LoadCalculator value={loads} onChange={setLoads} />
+        </Stack>
+      )}
+    </RequireAuth>
+  )
 }
