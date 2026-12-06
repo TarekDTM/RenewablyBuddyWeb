@@ -4,8 +4,9 @@ export const system = createSystem(defaultConfig, {
   theme: {
     tokens: {
       fonts: {
-        heading: { value: "var(--font-geist-sans), system-ui, sans-serif" },
-        body: { value: "var(--font-geist-sans), system-ui, sans-serif" },
+        // Latin text in Geist, Arabic letters in IBM Plex Sans Arabic.
+        heading: { value: "var(--font-geist-sans), var(--font-arabic), system-ui, sans-serif" },
+        body: { value: "var(--font-geist-sans), var(--font-arabic), system-ui, sans-serif" },
         mono: { value: "var(--font-geist-mono), ui-monospace, monospace" },
       },
       colors: {

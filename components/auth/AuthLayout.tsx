@@ -1,6 +1,10 @@
+'use client'
+
 import type { ReactNode } from 'react'
-import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, Heading, HStack, Stack, Text } from '@chakra-ui/react'
 import Logo from '../layout/Logo'
+import LanguageSwitch from '../layout/LanguageSwitch'
+import { useI18n } from '../../i18n/I18nProvider'
 
 /** Two-column frame for the sign-in, sign-up and account-recovery pages. */
 export default function AuthLayout({
@@ -12,10 +16,14 @@ export default function AuthLayout({
   subtitle?: ReactNode
   children: ReactNode
 }) {
+  const { t } = useI18n()
   return (
     <Flex minH="100vh">
       <Flex flex="1" direction="column" px={{ base: 6, md: 12 }} py={8} bg="app.surface">
-        <Logo />
+        <HStack justify="space-between">
+          <Logo />
+          <LanguageSwitch />
+        </HStack>
         <Flex flex="1" align="center">
           <Stack gap={8} w="full" maxW="sm" mx="auto" py={10}>
             <Stack gap={2}>
@@ -39,12 +47,12 @@ export default function AuthLayout({
       >
         <Box maxW="md">
           <Heading size="3xl" lineHeight="short">
-            Save money.
+            {t.authLayout.heroLine1}
             <br />
-            Save the planet.
+            {t.authLayout.heroLine2}
           </Heading>
           <Text mt={4} fontSize="lg" color="brand.100">
-            Size a solar system for your home or farm, then watch what it produces and saves, month by month.
+            {t.authLayout.heroBody}
           </Text>
         </Box>
       </Flex>

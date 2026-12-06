@@ -1,4 +1,4 @@
-import type { Project, SolarEstimate, TariffScheme } from '../network/types'
+import type { Project, SolarEstimate, TariffScheme, TariffTier } from '../network/types'
 
 // Fallback sizing assumptions, used only when the site's location (and so
 // its PVGIS estimate) is unknown, and shown to the user when they are.
@@ -10,10 +10,10 @@ export const PERFORMANCE_RATIO = 0.75
 export const FALLBACK_DAILY_KWH_PER_KWP = PEAK_SUN_HOURS * PERFORMANCE_RATIO
 export const DAYS_PER_MONTH = 30
 
-/** Cost of `kwh` in one month under progressive tiers (same rule as the API). */
-export function tieredCost(scheme: TariffScheme, kwh: number): number {
+/** Cost of `kwh` under progressive tiers: each band is priced at its own rate. */
+export function tieredCost(tiers: TariffTier[], kwh: number): number {
   let total = 0
-  for (const tier of scheme.tiers) {
+  for (const tier of tiers) {
     const from = Number(tier.from_kwh)
     if (kwh <= from) continue
     const to = tier.to_kwh === null ? Infinity : Number(tier.to_kwh)
@@ -22,10 +22,30 @@ export function tieredCost(scheme: TariffScheme, kwh: number): number {
   return total
 }
 
+/** True when the scheme has rates the bill can be priced with. */
+export function schemeHasRates(scheme: TariffScheme): boolean {
+  return scheme.tiers.length > 0 || (scheme.groups?.length ?? 0) > 0
+}
+
+/**
+ * A month's bill for `kwh` under the scheme (same rule as the API): with
+ * consumption groups, the group the month falls in prices the whole month
+ * with its tiers and adds its fee; otherwise the progressive tiers.
+ */
+export function schemeCost(scheme: TariffScheme, kwh: number): number {
+  const groups = scheme.groups ?? []
+  if (groups.length > 0) {
+    const group = groups.find((g) => g.to_kwh === null || kwh <= Number(g.to_kwh)) ?? groups[groups.length - 1]
+    return tieredCost(group.tiers, kwh) + Number(group.monthly_fee)
+  }
+  return tieredCost(scheme.tiers, kwh)
+}
+
 /**
  * Monthly kWh that would produce `bill` under the project's tariff, or null
- * when the tariff is unknown. Inverts the progressive tier formula band by
- * band.
+ * when the tariff is unknown. The cost never falls as use rises, so a
+ * binary search finds it for tiered and grouped tariffs alike. A bill below
+ * the smallest group's fee gives 0.
  */
 export function monthlyKWhFromBill(
   bill: number,
@@ -33,19 +53,20 @@ export function monthlyKWhFromBill(
   scheme?: TariffScheme,
 ): number | null {
   if (!(bill > 0)) return bill === 0 ? 0 : null
-  if (project.tariff_scheme_id !== null && scheme && scheme.tiers.length > 0) {
-    let spent = 0
-    for (const tier of scheme.tiers) {
-      const from = Number(tier.from_kwh)
-      const to = tier.to_kwh === null ? Infinity : Number(tier.to_kwh)
-      const rate = Number(tier.rate_per_kwh)
-      const bandCost = (to - from) * rate
-      if (spent + bandCost >= bill) {
-        return rate > 0 ? from + (bill - spent) / rate : from
-      }
-      spent += bandCost
+  if (project.tariff_scheme_id !== null) {
+    if (!scheme || !schemeHasRates(scheme)) return null
+    let low = 0
+    let high = 1000
+    while (schemeCost(scheme, high) < bill) {
+      high *= 2
+      if (high > 1e9) return null
     }
-    return null
+    for (let i = 0; i < 60; i++) {
+      const mid = (low + high) / 2
+      if (schemeCost(scheme, mid) < bill) low = mid
+      else high = mid
+    }
+    return high
   }
   const flat = project.flat_electricity_rate === null ? NaN : Number(project.flat_electricity_rate)
   return flat > 0 ? bill / flat : null
@@ -60,25 +81,28 @@ export function suggestedSystemKWp(dailyKWh: number, estimate?: SolarEstimate | 
   return dailyKWh / (estimate ? estimate.daily_kwh_per_kwp : FALLBACK_DAILY_KWH_PER_KWP)
 }
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-  'October', 'November', 'December']
-
-/** "4.2 kWh in December to 5.4 kWh in August": the range across the year. */
-export function yieldRange(estimate: SolarEstimate): { low: string; high: string } {
+/** The months with the lowest and highest yield across the year. */
+export function yieldRange(estimate: SolarEstimate): {
+  low: { month: number; kwh: number }
+  high: { month: number; kwh: number }
+} {
   const sorted = [...estimate.months].sort((a, b) => a.daily_kwh_per_kwp - b.daily_kwh_per_kwp)
   const low = sorted[0]
   const high = sorted[sorted.length - 1]
   return {
-    low: `${formatNumber(low.daily_kwh_per_kwp, 2)} in ${MONTH_NAMES[low.month - 1]}`,
-    high: `${formatNumber(high.daily_kwh_per_kwp, 2)} in ${MONTH_NAMES[high.month - 1]}`,
+    low: { month: low.month, kwh: low.daily_kwh_per_kwp },
+    high: { month: high.month, kwh: high.daily_kwh_per_kwp },
   }
 }
 
-/** Compass direction for PVGIS's aspect (0 = south, 90 = west, -90 = east). */
-export function facing(azimuthDeg: number): string {
+/**
+ * Compass direction (0 = north, 1 = north-east, ... 7 = north-west) for
+ * PVGIS's aspect (0 = south, 90 = west, -90 = east). Index into the
+ * dictionary's plan.directions.
+ */
+export function facing(azimuthDeg: number): number {
   const bearing = (((180 + azimuthDeg) % 360) + 360) % 360
-  const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
-  return names[Math.round(bearing / 45) % 8]
+  return Math.round(bearing / 45) % 8
 }
 
 /** Minimum readings before comparing actual output with expected output. */
@@ -96,16 +120,4 @@ export function expectedOutputKWh(
 ): number {
   const m = estimate.months.find((x) => x.month === month)
   return m ? m.daily_kwh_per_kwp * systemKWp * (hoursWithData / 24) : NaN
-}
-
-export function formatNumber(value: number | null | undefined, digits = 1): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
-  return value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 })
-}
-
-export function formatMoney(value: string | number | null | undefined, currency: string): string {
-  if (value === null || value === undefined || value === '') return '—'
-  const n = Number(value)
-  if (!Number.isFinite(n)) return '—'
-  return `${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
 }

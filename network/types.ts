@@ -81,14 +81,31 @@ export interface TariffTier {
   rate_per_kwh: Decimal
 }
 
+/**
+ * A consumption group of a grouped tariff (Egypt's since 2024): the month's
+ * total kWh picks the group, and the whole month is priced with that group's
+ * progressive tiers, starting from 0, plus its monthly fee.
+ */
+export interface TariffGroup {
+  group_no: number
+  from_kwh: Decimal
+  to_kwh: Decimal | null
+  monthly_fee: Decimal
+  tiers: TariffTier[]
+}
+
 export interface TariffScheme {
   id: number
   title: string
   currency: string
   effective_from: string
+  /** Where the rates come from, e.g. the regulator's page. */
+  source?: string
   created_at: string
   version: number
+  /** Progressive tiers; empty when the scheme uses groups. */
   tiers: TariffTier[]
+  groups?: TariffGroup[]
 }
 
 export interface Device {
@@ -134,6 +151,8 @@ export interface HealthFinding {
   code: string
   title: string
   detail: string
+  /** The figures in the text, so the web app can word it in the page's language. */
+  params?: Record<string, unknown>
 }
 
 export interface HealthStringReport {
@@ -187,7 +206,7 @@ export interface MonthlySavings {
 
 export interface SavingsReport {
   currency: string
-  tariff: { type?: 'tiered' | 'flat'; scheme_id?: number; title?: string; rate?: Decimal }
+  tariff: { type?: 'tiered' | 'grouped' | 'flat'; scheme_id?: number; title?: string; rate?: Decimal }
   timezone: string
   months: MonthlySavings[]
   total: MonthlySavings

@@ -1,6 +1,8 @@
 "use client"
 
-import NextLink from "next/link"
+import { useMemo } from "react"
+import { Link as NextLink } from "../../../i18n/navigation"
+import { useI18n } from "../../../i18n/I18nProvider"
 import { Button, Field, Input, Link, Stack, Text } from "@chakra-ui/react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
@@ -9,11 +11,13 @@ import FormAlert from "../../ui/FormAlert"
 import { PasswordInput } from "../../ui/password-input"
 import { useSignup } from "../../../hooks/api/useAuth"
 import { useYupValidationResolver } from "../../../hooks/api/useYupValidation"
-import { type SignupForm, signupSchema } from "../../../helpers/auth/schema"
+import { authSchemas, type SignupForm } from "../../../helpers/auth/schema"
 import { ApiError, errorMessage } from "../../../network/responses"
 
 export default function SignUpUI() {
-  const resolver = useYupValidationResolver(signupSchema)
+  const { t } = useI18n()
+  const schema = useMemo(() => authSchemas(t.validation).signup, [t])
+  const resolver = useYupValidationResolver(schema)
   const { register, handleSubmit, setError, formState: { errors } } = useForm<SignupForm>({ resolver, mode: "onTouched" })
   const signup = useSignup()
 
@@ -37,21 +41,16 @@ export default function SignUpUI() {
   if (signup.isSuccess) {
     return (
       <AuthLayout
-        title="Check your email"
-        subtitle={
-          <>
-            We sent an activation link to <b>{signup.data.user.email}</b>. Open it to activate your account, then sign
-            in.
-          </>
-        }
+        title={t.signup.checkEmail}
+        subtitle={t.signup.sentTo(signup.data.user.email)}
       >
         <Button asChild colorPalette="brand" size="lg">
-          <NextLink href="/login">Go to sign in</NextLink>
+          <NextLink href="/login">{t.common.goToSignIn}</NextLink>
         </Button>
         <Text fontSize="sm" color="app.muted">
-          {"No email after a few minutes? Check your spam folder, or "}
+          {t.signup.noEmail}
           <Link asChild color="brand.700">
-            <NextLink href="/activate">request a new link</NextLink>
+            <NextLink href="/activate">{t.signup.requestNew}</NextLink>
           </Link>
           .
         </Text>
@@ -62,41 +61,41 @@ export default function SignUpUI() {
   const fieldErrorShown = signup.error instanceof ApiError && Object.keys(signup.error.fieldErrors).length > 0
 
   return (
-    <AuthLayout title="Create your account" subtitle="Get your free personalised solar plan in under 5 minutes.">
+    <AuthLayout title={t.signup.title} subtitle={t.signup.subtitle}>
       <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
         <Stack gap={5}>
           <Field.Root invalid={Boolean(errors.name)}>
-            <Field.Label>Name</Field.Label>
-            <Input autoComplete="name" placeholder="Your name" {...register("name")} />
+            <Field.Label>{t.common.name}</Field.Label>
+            <Input autoComplete="name" placeholder={t.signup.namePlaceholder} {...register("name")} />
             <Field.ErrorText>{errors.name?.message}</Field.ErrorText>
           </Field.Root>
           <Field.Root invalid={Boolean(errors.email)}>
-            <Field.Label>Email address</Field.Label>
-            <Input type="email" autoComplete="email" placeholder="you@example.com" {...register("email")} />
+            <Field.Label>{t.common.emailAddress}</Field.Label>
+            <Input type="email" dir="ltr" autoComplete="email" placeholder={t.common.emailPlaceholder} {...register("email")} />
             <Field.ErrorText>{errors.email?.message}</Field.ErrorText>
           </Field.Root>
           <Field.Root invalid={Boolean(errors.password)}>
-            <Field.Label>Password</Field.Label>
-            <PasswordInput autoComplete="new-password" placeholder="At least 8 characters" {...register("password")} />
+            <Field.Label>{t.common.password}</Field.Label>
+            <PasswordInput autoComplete="new-password" placeholder={t.signup.passwordPlaceholder} {...register("password")} />
             <Field.ErrorText>{errors.password?.message}</Field.ErrorText>
           </Field.Root>
           <Field.Root invalid={Boolean(errors.confirmPassword)}>
-            <Field.Label>Confirm password</Field.Label>
-            <PasswordInput autoComplete="new-password" placeholder="Repeat your password" {...register("confirmPassword")} />
+            <Field.Label>{t.signup.confirm}</Field.Label>
+            <PasswordInput autoComplete="new-password" placeholder={t.signup.confirmPlaceholder} {...register("confirmPassword")} />
             <Field.ErrorText>{errors.confirmPassword?.message}</Field.ErrorText>
           </Field.Root>
 
-          <FormAlert status="error">{signup.error && !fieldErrorShown ? errorMessage(signup.error) : undefined}</FormAlert>
+          <FormAlert status="error">{signup.error && !fieldErrorShown ? errorMessage(signup.error, t) : undefined}</FormAlert>
 
           <Button type="submit" colorPalette="brand" size="lg" loading={signup.isPending}>
-            Create account
+            {t.signup.create}
           </Button>
         </Stack>
       </form>
       <Text textAlign="center" fontSize="sm">
-        {"Already have an account? "}
+        {t.signup.haveAccount}
         <Link asChild color="brand.700" fontWeight="medium">
-          <NextLink href="/login">Sign in</NextLink>
+          <NextLink href="/login">{t.common.signIn}</NextLink>
         </Link>
       </Text>
     </AuthLayout>

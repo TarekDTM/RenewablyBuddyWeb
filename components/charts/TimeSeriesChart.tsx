@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Box, Button, HStack, Stack, Table, Text } from "@chakra-ui/react"
 import { compact, linear, niceTicks } from "./scale"
+import { useI18n } from "../../i18n/I18nProvider"
 
 export interface Series {
   key: string
@@ -40,6 +41,7 @@ export default function TimeSeriesChart({ title, series, points, unit, formatTim
   const [width, setWidth] = useState(640)
   const [hover, setHover] = useState<number | null>(null)
   const [showTable, setShowTable] = useState(false)
+  const { t, f } = useI18n()
 
   useEffect(() => {
     const el = wrapRef.current
@@ -51,7 +53,7 @@ export default function TimeSeriesChart({ title, series, points, unit, formatTim
   }, [showTable])
 
   const fmt = (v: number | null | undefined) =>
-    v === null || v === undefined ? "—" : `${v.toLocaleString(undefined, { maximumFractionDigits: digits })} ${unit}`
+    v === null || v === undefined ? "—" : `${f.number(v, digits)} ${unit}`
 
   const geometry = useMemo(() => {
     const innerW = width - MARGIN.left - MARGIN.right
@@ -136,7 +138,7 @@ export default function TimeSeriesChart({ title, series, points, unit, formatTim
               </HStack>
             ))}
           <Button size="2xs" variant="ghost" onClick={() => setShowTable((v) => !v)}>
-            {showTable ? "Show chart" : "Show table"}
+            {showTable ? t.common.showChart : t.common.showTable}
           </Button>
         </HStack>
       </HStack>
@@ -146,7 +148,7 @@ export default function TimeSeriesChart({ title, series, points, unit, formatTim
           <Table.Root size="sm" stickyHeader>
             <Table.Header>
               <Table.Row>
-                <Table.ColumnHeader>Time</Table.ColumnHeader>
+                <Table.ColumnHeader>{t.power.time}</Table.ColumnHeader>
                 {series.map((s) => (
                   <Table.ColumnHeader key={s.key} textAlign="end">
                     {s.label}
@@ -169,8 +171,8 @@ export default function TimeSeriesChart({ title, series, points, unit, formatTim
           </Table.Root>
         </Table.ScrollArea>
       ) : (
-        <Box ref={wrapRef} position="relative" w="full">
-          <svg width={width} height={height} role="img" aria-label={`${title} chart. Use "Show table" for the values.`}>
+        <Box ref={wrapRef} position="relative" w="full" dir="ltr">
+          <svg width={width} height={height} role="img" aria-label={t.common.chartLabel(title)}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {geometry.ticks.map((t) => (
                 <g key={t}>

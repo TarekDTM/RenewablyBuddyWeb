@@ -89,10 +89,14 @@ export default function SegmentedControl<T extends string | number>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+              // In right-to-left pages the options run right to left, so the arrows swap.
+              const rtl = getComputedStyle(e.currentTarget).direction === "rtl"
+              const forward = rtl ? "ArrowLeft" : "ArrowRight"
+              const backward = rtl ? "ArrowRight" : "ArrowLeft"
+              if (e.key === forward || e.key === "ArrowDown") {
                 e.preventDefault()
                 move(i + 1)
-              } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+              } else if (e.key === backward || e.key === "ArrowUp") {
                 e.preventDefault()
                 move(i - 1)
               }

@@ -19,6 +19,11 @@
   --dur-press: 120ms;
   --dur-quick: 240ms;
   --dur-nav: 480ms;
+  /* 1 left-to-right, -1 in Arabic: pages push in from the reading end. */
+  --rb-dir: 1;
+}
+[dir="rtl"] {
+  --rb-dir: -1;
 }
 
 /* ---------------------------------------------------------- navigation */
@@ -55,29 +60,29 @@
 
 @keyframes rb-push-in {
   from {
-    translate: 100% 0;
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0.12);
+    translate: calc(100% * var(--rb-dir)) 0;
+    box-shadow: calc(-12px * var(--rb-dir)) 0 32px rgb(0 0 0 / 0.12);
   }
   to {
     translate: 0 0;
-    box-shadow: -12px 0 32px rgb(0 0 0 / 0);
+    box-shadow: calc(-12px * var(--rb-dir)) 0 32px rgb(0 0 0 / 0);
   }
 }
 @keyframes rb-push-out {
   to {
-    translate: -30% 0;
+    translate: calc(-30% * var(--rb-dir)) 0;
     opacity: 0.6;
   }
 }
 @keyframes rb-pop-in {
   from {
-    translate: -30% 0;
+    translate: calc(-30% * var(--rb-dir)) 0;
     opacity: 0.6;
   }
 }
 @keyframes rb-pop-out {
   to {
-    translate: 100% 0;
+    translate: calc(100% * var(--rb-dir)) 0;
   }
 }
 @keyframes rb-fade-in {

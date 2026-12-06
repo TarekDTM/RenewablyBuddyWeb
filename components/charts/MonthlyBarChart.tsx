@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Box, Button, HStack, Stack, Table, Text } from "@chakra-ui/react"
 import { compact, linear, niceTicks } from "./scale"
+import { useI18n } from "../../i18n/I18nProvider"
 
 export interface MonthBar {
   month: string // YYYY-MM
@@ -24,11 +25,6 @@ interface Props {
 const MARGIN = { top: 12, right: 12, bottom: 28, left: 56 }
 const RADIUS = 4
 
-function monthLabel(month: string) {
-  const [y, m] = month.split("-").map(Number)
-  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
-}
-
 /** Bar path rounded only at the end away from the baseline. */
 function barPath(x: number, w: number, y0: number, y1: number) {
   const up = y1 < y0
@@ -48,13 +44,15 @@ export default function MonthlyBarChart({
   formatValue,
   color,
   height = 220,
-  labelOf = monthLabel,
+  labelOf,
   reference,
 }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(640)
   const [hover, setHover] = useState<number | null>(null)
   const [showTable, setShowTable] = useState(false)
+  const { t, f } = useI18n()
+  const label = labelOf ?? f.monthYear
 
   useEffect(() => {
     const el = wrapRef.current
@@ -95,7 +93,7 @@ export default function MonthlyBarChart({
             </HStack>
           )}
           <Button size="2xs" variant="ghost" onClick={() => setShowTable((v) => !v)}>
-            {showTable ? "Show chart" : "Show table"}
+            {showTable ? t.common.showChart : t.common.showTable}
           </Button>
         </HStack>
       </HStack>
@@ -103,14 +101,14 @@ export default function MonthlyBarChart({
         <Table.Root size="sm">
           <Table.Header>
             <Table.Row>
-              <Table.ColumnHeader>Month</Table.ColumnHeader>
+              <Table.ColumnHeader>{t.charts.month}</Table.ColumnHeader>
               <Table.ColumnHeader textAlign="end">{title}</Table.ColumnHeader>
             </Table.Row>
           </Table.Header>
           <Table.Body>
             {bars.map((b) => (
               <Table.Row key={b.month}>
-                <Table.Cell>{labelOf(b.month)}</Table.Cell>
+                <Table.Cell>{label(b.month)}</Table.Cell>
                 <Table.Cell textAlign="end">{formatValue(b.value)}</Table.Cell>
               </Table.Row>
             ))}
@@ -122,8 +120,8 @@ export default function MonthlyBarChart({
           )}
         </Table.Root>
       ) : (
-        <Box ref={wrapRef} position="relative" w="full">
-          <svg width={width} height={height} role="img" aria-label={`${title} chart. Use "Show table" for the values.`}>
+        <Box ref={wrapRef} position="relative" w="full" dir="ltr">
+          <svg width={width} height={height} role="img" aria-label={t.common.chartLabel(title)}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {g.ticks.map((t) => (
                 <g key={t}>
@@ -160,7 +158,7 @@ export default function MonthlyBarChart({
                       fontSize={11}
                       fill="var(--chakra-colors-app-muted)"
                     >
-                      {i % g.labelEvery === 0 ? labelOf(b.month) : ""}
+                      {i % g.labelEvery === 0 ? label(b.month) : ""}
                     </text>
                     {/* Hit target: the whole column, larger than the bar. */}
                     <rect
@@ -170,7 +168,7 @@ export default function MonthlyBarChart({
                       height={g.innerH}
                       fill="transparent"
                       tabIndex={0}
-                      aria-label={`${labelOf(b.month)}: ${formatValue(b.value)}`}
+                      aria-label={`${label(b.month)}: ${formatValue(b.value)}`}
                       onPointerEnter={() => setHover(i)}
                       onPointerLeave={() => setHover(null)}
                       onFocus={() => setHover(i)}
@@ -210,10 +208,10 @@ export default function MonthlyBarChart({
               pointerEvents="none"
             >
               <Text fontSize="sm" fontWeight="semibold">
-                {hovered.value === null ? "No data" : formatValue(hovered.value)}
+                {hovered.value === null ? t.common.noData : formatValue(hovered.value)}
               </Text>
               <Text fontSize="xs" color="app.muted">
-                {labelOf(hovered.month)}
+                {label(hovered.month)}
               </Text>
             </Box>
           )}

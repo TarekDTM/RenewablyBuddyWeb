@@ -1,9 +1,11 @@
 import type { SolarEstimate } from '../../../network/types'
 
+export type ApplianceCategory = 'kitchen' | 'climate' | 'laundry' | 'lighting' | 'office' | 'farm'
+
 export interface Appliance {
   id: string
   name: string
-  category: string
+  category: ApplianceCategory
   /** Typical power draw while running, in watts. */
   watts: number
   /** Typical hours of running per day (duty-cycled appliances use less than 24). */

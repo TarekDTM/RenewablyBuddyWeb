@@ -18,6 +18,7 @@ import {
 } from "@chakra-ui/react"
 import * as React from "react"
 import { LuEye, LuEyeOff } from "react-icons/lu"
+import { useI18n } from "../../i18n/I18nProvider"
 
 export interface PasswordVisibilityProps {
   /**
@@ -93,6 +94,7 @@ export const PasswordInput = React.forwardRef<
 
 const VisibilityTrigger = React.forwardRef<HTMLButtonElement, ButtonProps>(
   function VisibilityTrigger(props, ref) {
+    const { t } = useI18n()
     return (
       <IconButton
         tabIndex={-1}
@@ -102,7 +104,7 @@ const VisibilityTrigger = React.forwardRef<HTMLButtonElement, ButtonProps>(
         size="sm"
         variant="ghost"
         height="calc(100% - {spacing.2})"
-        aria-label="Toggle password visibility"
+        aria-label={t.common.togglePassword}
         {...props}
       />
     )
@@ -119,9 +121,11 @@ export const PasswordStrengthMeter = React.forwardRef<
   PasswordStrengthMeterProps
 >(function PasswordStrengthMeter(props, ref) {
   const { max = 4, value, ...rest } = props
+  const { t } = useI18n()
 
   const percent = (value / max) * 100
-  const { label, colorPalette } = getColorPalette(percent)
+  const { level, colorPalette } = getColorPalette(percent)
+  const label = t.passwordStrength[level]
 
   return (
     <Stack align="flex-end" gap="1" ref={ref} {...rest}>
@@ -150,10 +154,10 @@ export const PasswordStrengthMeter = React.forwardRef<
 function getColorPalette(percent: number) {
   switch (true) {
     case percent < 33:
-      return { label: "Low", colorPalette: "red" }
+      return { level: "low" as const, colorPalette: "red" }
     case percent < 66:
-      return { label: "Medium", colorPalette: "orange" }
+      return { level: "medium" as const, colorPalette: "orange" }
     default:
-      return { label: "High", colorPalette: "green" }
+      return { level: "high" as const, colorPalette: "green" }
   }
 }

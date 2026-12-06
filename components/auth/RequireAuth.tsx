@@ -2,7 +2,8 @@
 
 import { Suspense, use, useEffect, type ReactNode } from 'react'
 import { browser } from 'react-dom'
-import { usePathname, useRouter } from 'next/navigation'
+import { useFullPathname, useRouter } from '../../i18n/navigation'
+import { useI18n } from '../../i18n/I18nProvider'
 import { Alert, Box, Button, Center, Container, Heading, Spinner, Stack, Text } from '@chakra-ui/react'
 import { useSession } from '../../lib/session'
 import { useCurrentUser, useLogout, useResendActivation } from '../../hooks/api/useAuth'
@@ -41,7 +42,9 @@ function Guard({ children }: { children: (user: User) => ReactNode }) {
 
   const token = useSession((s) => s.token)
   const router = useRouter()
-  const pathname = usePathname()
+  // ?next= carries the language prefix, so the user returns to the same page in the same language.
+  const pathname = useFullPathname()
+  const { t } = useI18n()
   const { data: user, error, isPending } = useCurrentUser()
 
   useEffect(() => {
@@ -56,7 +59,7 @@ function Guard({ children }: { children: (user: User) => ReactNode }) {
       <Container maxW="md" py={16}>
         <Alert.Root status="error">
           <Alert.Indicator />
-          <Alert.Title>{errorMessage(error)}</Alert.Title>
+          <Alert.Title>{errorMessage(error, t)}</Alert.Title>
         </Alert.Root>
       </Container>
     )
@@ -71,36 +74,34 @@ function ActivateAccountNotice({ user }: { user: User }) {
   const resend = useResendActivation()
   const logout = useLogout()
   const router = useRouter()
+  const { t } = useI18n()
 
   return (
     <Container maxW="md" py={16}>
       <Stack gap={5}>
-        <Heading size="xl">Activate your account</Heading>
-        <Text>
-          We sent an activation link to <b>{user.email}</b>. Open it to finish setting up your account, then come
-          back here.
-        </Text>
+        <Heading size="xl">{t.activate.title}</Heading>
+        <Text>{t.activate.noticeBody(user.email)}</Text>
         {resend.isSuccess && (
           <Alert.Root status="success">
             <Alert.Indicator />
-            <Alert.Title>A new activation email is on its way.</Alert.Title>
+            <Alert.Title>{t.activate.newOnItsWay}</Alert.Title>
           </Alert.Root>
         )}
         {resend.isError && (
           <Alert.Root status="error">
             <Alert.Indicator />
-            <Alert.Title>{errorMessage(resend.error)}</Alert.Title>
+            <Alert.Title>{errorMessage(resend.error, t)}</Alert.Title>
           </Alert.Root>
         )}
         <Box display="flex" gap={3} flexWrap="wrap">
           <Button colorPalette="brand" onClick={() => router.push('/activate')}>
-            I have a code
+            {t.activate.haveCode}
           </Button>
           <Button variant="outline" loading={resend.isPending} onClick={() => resend.mutate(user.email)}>
-            Resend email
+            {t.activate.resend}
           </Button>
           <Button variant="ghost" onClick={() => logout.mutate(undefined, { onSettled: () => router.replace('/login') })}>
-            Sign out
+            {t.common.signOut}
           </Button>
         </Box>
       </Stack>

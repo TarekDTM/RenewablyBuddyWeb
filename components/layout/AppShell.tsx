@@ -1,24 +1,26 @@
 'use client'
 
-import NextLink from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { Link as NextLink, usePathname, useRouter } from '../../i18n/navigation'
+import { useI18n } from '../../i18n/I18nProvider'
 import type { ReactNode } from 'react'
 import { Box, Button, Container, Flex, HStack, Link, Text } from '@chakra-ui/react'
 import { useLogout } from '../../hooks/api/useAuth'
 import type { User } from '../../network/types'
 import Logo from './Logo'
+import LanguageSwitch from './LanguageSwitch'
 import { TAB } from '../motion/PageTransition'
 
 const NAV = [
-  { href: '/dashboard', label: 'Projects' },
-  { href: '/loadCalculator', label: 'Load calculator' },
-  { href: '/profile', label: 'Account' },
-]
+  { href: '/dashboard', key: 'projects' },
+  { href: '/loadCalculator', key: 'loadCalculator' },
+  { href: '/profile', key: 'account' },
+] as const
 
 export default function AppShell({ user, children }: { user: User; children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const logout = useLogout()
+  const { t } = useI18n()
 
   return (
     <Box minH="100vh" bg="app.background">
@@ -57,13 +59,14 @@ export default function AppShell({ user, children }: { user: User; children: Rea
                     transition="background-color 240ms var(--ease-out-soft), color 240ms var(--ease-out-soft)"
                   >
                     <NextLink href={item.href} transitionTypes={TAB}>
-                      {item.label}
+                      {t.nav[item.key]}
                     </NextLink>
                   </Link>
                 )
               })}
             </HStack>
             <HStack gap={3}>
+              <LanguageSwitch />
               <Text fontSize="sm" color="app.muted" display={{ base: 'none', sm: 'block' }}>
                 {user.name}
               </Text>
@@ -73,7 +76,7 @@ export default function AppShell({ user, children }: { user: User; children: Rea
                 loading={logout.isPending}
                 onClick={() => logout.mutate(undefined, { onSettled: () => router.replace('/login') })}
               >
-                Sign out
+                {t.common.signOut}
               </Button>
             </HStack>
           </Flex>
@@ -81,7 +84,7 @@ export default function AppShell({ user, children }: { user: User; children: Rea
             {NAV.map((item) => (
               <Link asChild key={item.href} px={3} py={1} fontSize="sm" color="app.muted">
                 <NextLink href={item.href} transitionTypes={TAB}>
-                  {item.label}
+                  {t.nav[item.key]}
                 </NextLink>
               </Link>
             ))}

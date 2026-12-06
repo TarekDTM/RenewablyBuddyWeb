@@ -17,7 +17,7 @@ You need Node.js 24 and pnpm.
    pnpm dev
    ```
 
-3. Open http://localhost:3000.
+3. Open http://localhost:3000. You land on `/en` or `/ar` (see [Languages](#languages)).
 
 `.env.development` points the app at `http://localhost:4000/v1`. To use another API, set
 `NEXT_PUBLIC_API_URL`, for example in `.env.local`. The API only accepts browser requests from
@@ -31,9 +31,39 @@ emails open this app.
 | `pnpm dev` | Development server |
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm typecheck` | TypeScript check |
-| `pnpm lint` | ESLint. Note: `typescript-eslint` 8.x refuses to run with TypeScript 7, so lint fails until it supports TS 7 or TypeScript is pinned to 6.x |
+| `pnpm lint` | ESLint (not run in CI). Note: `typescript-eslint` 8.x refuses to run with TypeScript 7, so lint fails until it supports TS 7 or TypeScript is pinned to 6.x |
+
+## Languages
+
+The app is in English and Arabic. Every page lives under a language prefix, `/en/...` or
+`/ar/...`; Arabic pages render right to left (`<html lang="ar" dir="rtl">`).
+
+- `proxy.ts` redirects a URL without a prefix (such as the `/activate?token=…` and
+  `/reset-password?token=…` links in the API's emails) to the visitor's language, keeping the
+  query. It uses the `NEXT_LOCALE` cookie set by the language switch, then the browser's
+  `Accept-Language`, then English.
+- All text lives in `i18n/dictionaries/en.ts` and `ar.ts`. `ar.ts` is typed as the English
+  dictionary, so a missing or extra key fails `pnpm typecheck`. Entries that include figures are
+  functions, e.g. `t.dashboard.hi(name)`.
+- Client components call `useI18n()` for `t` (the dictionary), `f` (number, money and date
+  formatters) and `locale`. Server components use `dictionaryFor(locale)`.
+- Links and redirects use `Link`, `useRouter` and `usePathname` from `i18n/navigation`, which
+  add the current prefix, so code keeps writing `/dashboard`.
+- Numbers use Western digits in Arabic too (`ar-EG-u-nu-latn`), and EGP reads as ج.م. Change
+  `intlLocale` in `i18n/config.ts` for Arabic-Indic digits.
+- Charts stay left to right (time runs left to right in both languages). Page transitions and
+  "back" chevrons (`.rb-flip-rtl`) mirror.
+- Panel-health findings are worded by the app from their `code` and `params`, so they are
+  translated too. Error messages written by the API are English; the app's own messages
+  (network errors, wrong password, expired links) are translated.
+- Arabic text uses IBM Plex Sans Arabic, loaded with `next/font`.
+
+To add a language: add it to `locales` in `i18n/config.ts`, add a dictionary typed as
+`Dictionary`, and register it in `i18n/dictionaries/index.ts`.
 
 ## Pages
+
+Paths below are shown without the language prefix.
 
 | Route | |
 |---|---|
@@ -56,7 +86,7 @@ follows `?next=` paths on this site, so a link can't redirect to another site af
 
 | Path | Contents |
 |---|---|
-| `app/` | Routes (App Router). `app/projects/[id]/` holds the project page's sections: plan, live status, power charts, savings, panel health, devices, edit |
+| `app/[lang]/` | Routes (App Router) under the language segment. `app/[lang]/projects/[id]/` holds the project page's sections: plan, live status, power charts, savings, panel health, devices, edit |
 | `components/auth/` | `RequireAuth` and the sign-in page layout |
 | `components/layout/` | App shell (header, navigation) and logo |
 | `components/charts/` | Time-series and monthly bar charts |
@@ -64,13 +94,17 @@ follows `?next=` paths on this site, so a link can't redirect to another site af
 | `components/ui/` | Chakra provider, colour mode, toaster, form pieces, the load calculator |
 | `hooks/api/` | TanStack Query hooks for auth and projects |
 | `network/` | API client, response handling and API types |
-| `lib/` | Session storage, solar maths, safe redirects, the query client |
+| `lib/` | Session storage, solar maths (tiered and grouped tariffs), safe redirects, the query client |
+| `i18n/` | Languages, dictionaries, formatters, the `useI18n` provider and locale-aware navigation |
+| `proxy.ts` | Redirects URLs without a language prefix |
 
 ## Estimates
 
 The suggested system size is daily use ÷ the location's yield per kWp. Daily use comes from the
 appliance list when there is one, otherwise from the monthly bill converted to kWh with the
-project's tariff.
+project's tariff. Official tariffs can be progressive tiers or, like Egypt's, consumption groups
+with their own tiers and a monthly fee (`schemeCost` in `lib/solar.ts`, the same rule as the API);
+the bill is converted back to kWh by binary search, since the cost never falls as use rises.
 
 When the site's location is known, the yield comes from PVGIS through the API's
 `/v1/solar-estimate`, for example 4.99 kWh per kWp per day in Cairo after losses. The project page
