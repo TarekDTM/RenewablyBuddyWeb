@@ -169,6 +169,7 @@ const API_CODES: Record<string, (p: Params) => string> = {
   below: (p) => `يجب أن يكون أقل من ${n(p.max)}.`,
   at_most: (p) => `الحد الأقصى ${n(p.max)}${p.million ? ' مليون' : ''}.`,
   invalid_timezone: () => 'يجب أن تكون منطقة زمنية صحيحة مثل Africa/Cairo.',
+  invalid_url: () => 'يجب أن يكون رابط http أو https.',
   coordinates_together: () => 'أدخل خط العرض وخط الطول معًا.',
   one_of: (p) =>
     `يجب أن يكون واحدًا من: ${(Array.isArray(p.values) ? p.values : []).map((v) => VALUES[String(v)] ?? String(v)).join('، ')}.`,

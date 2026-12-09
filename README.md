@@ -177,3 +177,7 @@ docker run -p 3000:3000 renewable-buddy-web
 ```
 
 `NEXT_PUBLIC_API_URL` is compiled into the browser bundle, so changing it needs a rebuild.
+
+## License
+
+[MIT](LICENSE)
