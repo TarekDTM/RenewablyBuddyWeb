@@ -196,6 +196,7 @@ export const en = {
     projects: 'Projects',
     loadCalculator: 'Load calculator',
     account: 'Account',
+    guide: 'Device guide',
   },
   errors: {
     unreachable: 'Could not reach the server. Check your connection and try again.',
@@ -628,6 +629,77 @@ export const en = {
     nameOptional: 'Name (optional)',
     namePlaceholder: 'Roof inverter',
     addButton: 'Add device',
+    guideLink: 'How to connect a device',
+  },
+  guide: {
+    title: 'Connect a device',
+    intro:
+      'Inverters, meters and monitoring boards send their readings to Renewable Buddy over the internet. Set one up in four steps.',
+    copy: 'Copy code',
+    add: {
+      title: 'Add the device to a project',
+      body: 'Open the project the device belongs to and, under Devices, enter its ID (its MAC address or serial number) and an optional name. Then choose Add device.',
+      link: 'Go to your projects',
+    },
+    key: {
+      title: 'Save the device key',
+      body: "Renewable Buddy then shows the device's key, which starts with rbd_. It is shown only once: store it on the device now, for example in its flash memory. If it's lost, choose New key next to the device; the old key stops working at once.",
+      tip: 'Disable stops a device from sending readings without deleting the ones it has sent.',
+    },
+    send: {
+      title: 'Send readings',
+      body: 'The device sends its readings to this address, with its key in a header:',
+      address: 'Address',
+      headers: 'Headers',
+      examples: "Start from one of these examples and replace the sample numbers with your inverter's values:",
+    },
+    check: {
+      title: 'Check that it works',
+      body: "After the first upload, the device's Last reading column shows the time, and the project page shows live power within a minute or two.",
+      none: 'Still nothing? Check that the key is right and the device is Active, and look at the answer the server sent (below).',
+    },
+    fields: {
+      title: 'What a reading contains',
+      intro:
+        'Each reading needs recorded_at and at least one measurement. Send only what your device measures and leave the rest out; unknown fields are refused.',
+      colField: 'Field',
+      colUnit: 'Unit',
+      colMeaning: 'Meaning',
+      required: 'Required',
+      utcTime: 'UTC time',
+      meaning: {
+        recorded_at: "When the reading was taken, e.g. 2026-12-05T10:41:00Z. For a minute's average, use the minute's start.",
+        pv_power_watts: 'Solar power the inverter is producing.',
+        load_power_watts: 'Power the home or farm is using.',
+        grid_power_watts: 'Power from the grid: positive when buying, negative when exporting.',
+        battery_soc_pct: 'Battery charge, 0 to 100.',
+        battery_voltage_v: 'Battery voltage.',
+        battery_capacity_kwh: "The battery's usable capacity, as the inverter or battery system reports it.",
+        irradiance_wm2: "Sunlight on the panels, from a sensor at the panels' tilt (0 to 1800).",
+        panel_temp_c: 'Temperature on the back of a panel (−40 to 120).',
+        strings: "Each panel string's index (from 1, up to 24), voltage_v and current_a.",
+      },
+      health:
+        'For the panel health check, also send irradiance_wm2, panel_temp_c and strings from a monitoring board, and set the installed size (kWp) on the project.',
+    },
+    rules: {
+      title: 'Timing and reliability',
+      items: [
+        "Send a reading every minute: the minute's average, stamped with the minute's start. Or collect them and send up to 500 at a time; every 5 minutes is fine.",
+        "Keep the device's clock right with NTP. Readings more than 5 minutes in the future are refused.",
+        'If the connection drops, keep the readings and send them in order when it is back. Readings more than 7 days old are refused.',
+        'Sending a reading again is safe: one whose time was already received is skipped.',
+        'Keep sending at night. Zero solar power is data too.',
+      ],
+    },
+    answers: {
+      title: 'What the server answers',
+      ok: 'Stored. The answer says how many readings were stored and how many were skipped because they had already arrived.',
+      unauthorized: 'The key is wrong or the device is disabled. Check the key, or make a new one.',
+      invalid:
+        "A reading is invalid; the answer names the field. Nothing from that upload is stored, so fix it rather than sending it again as it is.",
+      retry: 'The server is busy or has a temporary problem. Wait (see the Retry-After header) and send the readings again.',
+    },
   },
   edit: {
     bothCoords: 'Enter both latitude and longitude, or leave both empty.',

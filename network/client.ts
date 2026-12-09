@@ -3,7 +3,7 @@ import { isSignedIn, useSession } from '../lib/session'
 
 // NEXT_PUBLIC_API_URL is the API base including the version, e.g.
 // http://localhost:4000/v1 (a trailing slash is fine).
-const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1').trim().replace(/\/+$/, '')
+export const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1').trim().replace(/\/+$/, '')
 
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

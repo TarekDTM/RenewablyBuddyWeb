@@ -14,6 +14,7 @@ import {
   HStack,
   IconButton,
   Input,
+  Link,
   Stack,
   Table,
   Text,
@@ -29,10 +30,12 @@ import {
   useUpdateDevice,
 } from "@/hooks/api/useProjects"
 import { errorMessage } from "@/network/responses"
+import { BASE_URL } from "@/network/client"
 import type { Device } from "@/network/types"
 import { useI18n } from "@/i18n/I18nProvider"
+import { Link as NextLink } from "@/i18n/navigation"
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/v1").trim().replace(/\/+$/, "")
+const API_URL = BASE_URL
 
 /** Shows a freshly issued device key; it can't be retrieved again later. */
 function NewKey({ device, apiKey, onClose }: { device: Device; apiKey: string; onClose: () => void }) {
@@ -68,9 +71,14 @@ function NewKey({ device, apiKey, onClose }: { device: Device; apiKey: string; o
         <Box as="pre" dir="ltr" fontSize="xs" p={3} bg="app.background" rounded="md" overflowX="auto" whiteSpace="pre">
           {example}
         </Box>
-        <Button size="sm" variant="outline" alignSelf="flex-start" onClick={onClose}>
-          {dv.saved}
-        </Button>
+        <HStack gap={3} flexWrap="wrap">
+          <Button size="sm" variant="outline" onClick={onClose}>
+            {dv.saved}
+          </Button>
+          <Link asChild fontSize="sm" color="brand.700" fontWeight="medium">
+            <NextLink href="/guide">{dv.guideLink}</NextLink>
+          </Link>
+        </HStack>
       </Alert.Content>
     </Alert.Root>
   )
@@ -112,7 +120,10 @@ export default function DevicesSection({ projectId }: { projectId: number }) {
       <Card.Header>
         <Heading size="md">{dv.title}</Heading>
         <Text fontSize="sm" color="app.muted">
-          {dv.subtitle}
+          {dv.subtitle}{" "}
+          <Link asChild color="brand.700" fontWeight="medium">
+            <NextLink href="/guide">{dv.guideLink}</NextLink>
+          </Link>
         </Text>
       </Card.Header>
       <Card.Body gap={6}>

@@ -13,6 +13,7 @@ import { TAB } from '../motion/PageTransition'
 const NAV = [
   { href: '/dashboard', key: 'projects' },
   { href: '/loadCalculator', key: 'loadCalculator' },
+  { href: '/guide', key: 'guide' },
   { href: '/profile', key: 'account' },
 ] as const
 
