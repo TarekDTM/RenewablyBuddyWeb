@@ -259,6 +259,13 @@ export const en = {
     noAccount: "Don't have an account? ",
     createOne: 'Create one free',
   },
+  demo: {
+    title: 'Try the live demo',
+    body: 'Explore example homes and farms with devices sending readings right now. No sign-up needed.',
+    button: 'Open the demo',
+    account: 'Demo account',
+    banner: "You're in the read-only demo: look around freely. Changes are turned off.",
+  },
   signup: {
     title: 'Create your account',
     subtitle: 'Get your free personalised solar plan in under 5 minutes.',
