@@ -5,6 +5,15 @@ import { isSignedIn, useSession } from '../lib/session'
 // http://localhost:4000/v1 (a trailing slash is fine).
 export const BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/v1').trim().replace(/\/+$/, '')
 
+/**
+ * The API's full address, for showing to people and devices. When the app
+ * reaches the API through its own site (NEXT_PUBLIC_API_URL=/v1), that is
+ * this page's origin plus /v1. Call it in the browser only.
+ */
+export function publicApiUrl(): string {
+  return BASE_URL.startsWith('/') && typeof window !== 'undefined' ? window.location.origin + BASE_URL : BASE_URL
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown

@@ -24,12 +24,10 @@ import { LuCheck, LuCopy } from "react-icons/lu"
 import RequireAuth from "@/components/auth/RequireAuth"
 import { Link as NextLink } from "@/i18n/navigation"
 import { useI18n } from "@/i18n/I18nProvider"
-import { BASE_URL } from "@/network/client"
-
-const TELEMETRY_URL = `${BASE_URL}/telemetry`
+import { publicApiUrl } from "@/network/client"
 
 // The examples are code, so they stay in English in both languages.
-const EXAMPLES = {
+const examples = (TELEMETRY_URL: string) => ({
   curl: `curl -X POST ${TELEMETRY_URL} \\
   -H "X-Device-Key: rbd_YOUR_DEVICE_KEY" \\
   -H "Content-Type: application/json" \\
@@ -115,7 +113,9 @@ void loop() {
 
   delay(60000);
 }`,
-} as const
+})
+
+type ExampleKey = keyof ReturnType<typeof examples>
 
 const FIELDS = [
   { name: "recorded_at", unit: null },
@@ -202,6 +202,9 @@ function Step({ n, title, children }: { n?: number; title: string; children: Rea
 function DeviceGuide() {
   const { t } = useI18n()
   const g = t.guide
+  // RequireAuth renders this in the browser only, so window is there.
+  const TELEMETRY_URL = `${publicApiUrl()}/telemetry`
+  const EXAMPLES = examples(TELEMETRY_URL)
 
   return (
     <Stack gap={6} maxW="4xl">
@@ -250,7 +253,7 @@ function DeviceGuide() {
             <Tabs.Trigger value="python">Python</Tabs.Trigger>
             <Tabs.Trigger value="esp32">ESP32 (Arduino)</Tabs.Trigger>
           </Tabs.List>
-          {(Object.keys(EXAMPLES) as (keyof typeof EXAMPLES)[]).map((k) => (
+          {(Object.keys(EXAMPLES) as ExampleKey[]).map((k) => (
             <Tabs.Content key={k} value={k}>
               <CodeBlock code={EXAMPLES[k]} label={g.copy} />
             </Tabs.Content>

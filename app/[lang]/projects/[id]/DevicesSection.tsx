@@ -30,18 +30,16 @@ import {
   useUpdateDevice,
 } from "@/hooks/api/useProjects"
 import { errorMessage } from "@/network/responses"
-import { BASE_URL } from "@/network/client"
+import { publicApiUrl } from "@/network/client"
 import type { Device } from "@/network/types"
 import { useI18n } from "@/i18n/I18nProvider"
 import { Link as NextLink } from "@/i18n/navigation"
-
-const API_URL = BASE_URL
 
 /** Shows a freshly issued device key; it can't be retrieved again later. */
 function NewKey({ device, apiKey, onClose }: { device: Device; apiKey: string; onClose: () => void }) {
   // The timestamp is taken once, when the key is shown.
   const [example] = useState(
-    () => `curl -X POST ${API_URL}/telemetry \\
+    () => `curl -X POST ${publicApiUrl()}/telemetry \\
   -H "X-Device-Key: ${apiKey}" -H "Content-Type: application/json" \\
   -d '{"readings":[{"recorded_at":"${new Date().toISOString().slice(0, 19)}Z","pv_power_watts":1500,"load_power_watts":900,"grid_power_watts":-600,"battery_soc_pct":80,"battery_capacity_kwh":10}]}'`,
   )

@@ -4,6 +4,7 @@ import { Link as NextLink, usePathname, useRouter } from '../../i18n/navigation'
 import { useI18n } from '../../i18n/I18nProvider'
 import type { ReactNode } from 'react'
 import { Box, Button, Container, Flex, HStack, Link, Text } from '@chakra-ui/react'
+import { LuEye } from 'react-icons/lu'
 import { useLogout } from '../../hooks/api/useAuth'
 import type { User } from '../../network/types'
 import Logo from './Logo'
@@ -92,6 +93,16 @@ export default function AppShell({ user, children }: { user: User; children: Rea
           </HStack>
         </Container>
       </Box>
+      {user.read_only && (
+        <Box bg="brand.subtle" borderBottomWidth="1px" borderColor="brand.emphasized" role="status">
+          <Container maxW="6xl" py={2}>
+            <HStack gap={2} fontSize="sm" color="brand.fg">
+              <LuEye aria-hidden />
+              <Text>{t.demo.banner}</Text>
+            </HStack>
+          </Container>
+        </Box>
+      )}
       <Container as="main" maxW="6xl" py={8}>
         {children}
       </Container>

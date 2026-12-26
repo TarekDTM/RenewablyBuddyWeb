@@ -10,6 +10,8 @@ export interface User {
   name: string
   email: string
   activated: boolean
+  /** A read-only account (the public demo): the API refuses every change. */
+  read_only?: boolean
   version: number
 }
 
